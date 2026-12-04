@@ -1,0 +1,61 @@
+﻿<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="One semifinal spot, three teams, and an awkward night to be an Australian cricket fan.">
+  <meta name="theme-color" content="#f6efdf">
+  <title>One Seat Left · Historical replay</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="programme">
+    <header class="masthead">
+      <span>Men’s T20 World Cup <b>2024</b></span>
+      <span class="edition">Historical replay</span>
+    </header>
+    <div class="spread">
+      <section class="cover" aria-labelledby="cover-title">
+        <h1 id="cover-title">One seat left</h1>
+        <p class="deck">Three teams can still reach the semifinal.<br>Two are playing tonight. Yours is watching.</p>
+        <figure class="illustration" aria-label="Three routes to the semifinal seat">
+          <div class="seat"><img src="seat.webp" alt="A folding green stadium seat stamped SEMIFINAL and 01" width="540" height="680"></div>
+          <svg class="routes" viewBox="0 0 480 158" preserveAspectRatio="none" aria-hidden="true">
+            <path id="path-Bangladesh" class="bangladesh" d="M71 155 V129 Q71 110 90 104 L199 69 Q211 65 211 49 V11"/>
+            <path id="path-Australia" class="australia" d="M240 155 V7"/>
+            <path id="path-Afghanistan" class="afghanistan" d="M409 155 V129 Q409 110 390 104 L281 69 Q269 65 269 49 V11"/>
+            <circle id="end-Bangladesh" class="bangladesh" cx="144" cy="87" r="4" visibility="hidden"/>
+            <circle id="end-Australia" class="australia" cx="240" cy="87" r="4" visibility="hidden"/>
+            <circle id="end-Afghanistan" class="afghanistan" cx="336" cy="87" r="4" visibility="hidden"/>
+          </svg>
+          <div class="endpoints" aria-hidden="true"><span id="reason-Bangladesh"></span><span id="reason-Australia"></span><span id="reason-Afghanistan"></span></div>
+          <figcaption class="teams">
+            <div class="bangladesh"><strong>Bangladesh</strong><span id="label-Bangladesh">Playing</span><span class="sr-only" id="status-Bangladesh"></span></div>
+            <div class="australia"><strong>Australia</strong><span>Your team</span><span class="sr-only" id="status-Australia"></span></div>
+            <div class="afghanistan"><strong>Afghanistan</strong><span id="label-Afghanistan">Playing</span><span class="sr-only" id="status-Afghanistan"></span></div>
+          </figcaption>
+        </figure>
+      </section>
+      <section class="replay" aria-label="Match replay">
+        <div class="position"><span id="moment-count"></span><span>Arnos Vale, St Vincent</span></div>
+        <div class="match" id="match"></div>
+        <div class="moment" id="moment"></div>
+        <div class="actions">
+          <button class="primary" id="next" hidden>Next moment <span aria-hidden="true">→</span></button>
+          <div class="utility"><button id="back">← Back</button><button id="restart">Restart</button></div>
+        </div>
+        <details id="maths" hidden>
+          <summary>Show the maths</summary>
+          <div id="maths-content"></div>
+        </details>
+      </section>
+    </div>
+    <footer><span>Super Eight · Group 1</span><span>24–25 June 2024</span></footer>
+    <noscript>This replay needs JavaScript to show the match moments.</noscript>
+  </main>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>
+
+
+
