@@ -67,8 +67,8 @@ function ChatBot({ moment }) {
   }, [messages, loading]);
 
   return (
-    <details className="chatbot">
-      <summary>Ask the AI anything</summary>
+    <div className="chatbot">
+      <p className="chatbot-heading">Ask the AI anything</p>
       {messages.length > 0 && (
         <ul className="chatbot-messages" aria-live="polite" aria-label="Conversation">
           {messages.map((m, i) => (
@@ -101,7 +101,7 @@ function ChatBot({ moment }) {
           {loading ? '…' : 'Ask'}
         </button>
       </form>
-    </details>
+    </div>
   );
 }
 
@@ -282,12 +282,12 @@ function Replay({ hidden }) {
               <button id="restart" type="button" disabled={index === 0 && !revealed} onClick={restart}>Restart</button>
             </div>
           </div>
+          <ChatBot key={'chat-' + current.id} moment={current} />
           <nav className="match-links" aria-label="Explore this match">
             <a href="#endings">What if Bangladesh wins either way? <span aria-hidden="true">↗</span></a>
             {turningPoint && <a href="#ball-71">Rewind one ball <span aria-hidden="true">↶</span></a>}
           </nav>
           {revealed && <AskMoment key={'guide-' + current.id} moment={current} />}
-          {revealed && <ChatBot key={'chat-' + current.id} moment={current} />}
           {revealed && <Maths key={current.id} moment={current} result={result} />}
         </section>
       </div>
