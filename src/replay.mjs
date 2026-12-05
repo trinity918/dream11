@@ -70,8 +70,8 @@ export function state(moment) {
 export function fallback(moment, current = state(moment)) {
   if (moment.winner) return 'Afghanistan won by eight runs under the rain rule and claimed the last semifinal spot. Australia are out.';
   if (moment.id === 'rain') return 'Rain cuts the chase to 19 overs. Bangladesh now need 114 to win, and have even less time to win quickly enough for the semifinal.';
-  if (current.bangladeshOpen) return 'Four helps Bangladesh get closer to the win you need. But if they win too quickly, they take the semifinal spot themselves.';
+  if (current.bangladeshOpen) return 'Four brings Bangladesh closer to the win Australia needs. If they win too quickly, Bangladesh take the semifinal spot themselves.';
   if (moment.choice) return 'Go ahead and cheer. Four brings Bangladesh closer to the win Australia needs. The speed of the chase can no longer hurt you.';
-  return `They need ${current.runsNeeded} more runs, with ${current.ballsLeft} balls left.`;
+  return `${current.runsNeeded} runs needed from ${current.ballsLeft} balls.`;
 }
 

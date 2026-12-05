@@ -1,6 +1,21 @@
-﻿{
+{
   "name": "one-seat-left",
   "private": true,
   "type": "module",
-  "scripts": {"start":"node serve.mjs","test":"node --test replay.test.mjs","evaluate":"node evaluate.mjs"}
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "test": "node --test replay.test.mjs",
+    "test:browser": "node browser-check.mjs",
+    "evaluate": "node evaluate.mjs"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2",
+    "vite": "^8.4.1"
+  }
 }

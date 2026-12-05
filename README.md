@@ -1,8 +1,14 @@
 ﻿# One Seat Left
 
-A static historical replay of Afghanistan v Bangladesh at the 2024 Men's T20 World Cup.
+A one-minute React historical replay of Afghanistan v Bangladesh at the 2024 Men’s T20 World Cup. Vite builds the replay as a static site.
 
-Run `npm start` and open http://127.0.0.1:4173. No dependencies or keys are needed to play. Run `npm test` for the rules checks. To repeat the supplied Chrome check, install Playwright with `npm install --no-save playwright`, start the local server, and run `node browser-check.mjs` with Chrome installed.
+Use Node.js 22.12+ or 24 LTS. Run `npm ci`, `npm run build`, then `npm start` and open http://127.0.0.1:4173. Run `npm run dev` for the development server.
+
+Run `npm test` for the qualification checks. With Chrome installed and the production preview running, run `npm run test:browser` for the five-step replay at 320, 390, and 1440 pixels. The check covers keyboard focus, Back and Restart, reduced motion, and the turning-point viewport. It saves screenshots to `qa/`.
+
+## Vercel
+
+The connected GitHub project uses the Vite preset, repository root, `npm ci`, `npm run build`, and the `dist` output directory. These settings are in `vercel.json`. A push to the configured production branch triggers deployment. To verify the public deployment, set `REPLAY_URL` to its URL and run `npm run test:browser`. Production needs no environment variables.
 
 ## Match record
 
@@ -16,13 +22,17 @@ Run `npm start` and open http://127.0.0.1:4173. No dependencies or keys are need
 
 In the original chase, 116 in 73 legal balls, 119 in 75, and 121 in 77 would give Bangladesh the spot. In the rain-adjusted chase, Afghanistan's net-run-rate credit becomes 113 in 114 balls. Bangladesh could overtake Australia by finishing on 114 in 67 legal balls or 119 in 71. At the actual 11.5 score, reaching 119 without adding another legal ball would require a sequence of extra deliveries and a winning six. This replay uses the mathematical expiry at ball 72. Live coverage treated that route as effectively over when play resumed.
 
+The replay uses unrounded net run rates. Cricket Australia's live explainer lists 12.4 overs for a finish on 121 in the original chase. From the innings totals, 121 in 12.5 gives Bangladesh approximately −0.331022, still ahead of Australia's −0.331169. Both round to −0.331 at three decimal places.
+
 - [ICC match report](https://www.icc-cricket.com/news/live-semi-final-spot-on-the-line-as-afghanistan-meets-bangladesh-in-pivotal-super-eight-clash)
 - [Ball-by-ball innings record](https://www.cricketworld.com/cricket/afghanistan-vs-bangladesh/match/commentary/72878)
 - [Rain revision and live coverage](https://www.theguardian.com/sport/live/2024/jun/25/t20-world-cup-2024-live-score-afghanistan-vs-bangladesh-icc-cricket-afg-v-ban-scores-team-list-australia-qualify-latest-news-updates)
-- [ICC playing conditions, clauses 16.6 and 16.10](https://images.icc-cricket.com/image/upload/prd/my7lr35p9gfrvsafsow6.pdf)
+- [ICC playing conditions, clauses 16.5.3, 16.6 and 16.10](https://images.icc-cricket.com/image/upload/prd/my7lr35p9gfrvsafsow6.pdf)
 - [ICC Super Eight standings](https://www.icc-cricket.com/tournaments/t20cricketworldcup/standings)
 - [Cricket Australia qualification scenarios](https://www.cricket.com.au/news/4044423/what-australia-need-to-reach-semi-finals-after-loss-india-group-one-1-afghanistan-bangladesh-t20-world-cup-scenarios-permutations)
 
 ## Explanation audit
 
-The actual draft and independent reviews are recorded in `evaluator-results.json`. The client reads only cached, approved text from `dist/explanations.json` and uses rules-derived copy for entries without an approval. An optional API workflow is available through `npm run evaluate`. Use an OpenAI-compatible API base URL and model ID in `EVALUATOR_BASE_URL` and `EVALUATOR_MODEL`, with `EVALUATOR_API_KEY` if the endpoint requires it. The optional API workflow writes its own results and cache.
+The actual drafts, revised explanations, and independent model verdicts are in `evaluator-results.json`. Vite bundles the approved text from `src/explanations.json`. The replay computes its own fallback from the match rules.
+
+To repeat the process using an OpenAI-compatible API, set `EVALUATOR_BASE_URL` and `EVALUATOR_MODEL`, and set `EVALUATOR_API_KEY` if the endpoint requires it. Run `npm run evaluate` before building. The script overwrites the audit and approved copy with the new run.

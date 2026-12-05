@@ -1,142 +1,129 @@
-﻿{
-  "model": "Codex (GPT-6 family)",
-  "execution": "One isolated writer context, a fresh independent evaluator context, and a second fresh independent evaluator context for revisions.",
+{
+  "model": "OpenAI Codex (GPT-6 family)",
+  "execution": "A Codex writer generated and revised the drafts. Two independently initialized Codex evaluator contexts returned per-criterion verdicts for the first drafts and the revisions. The release cache includes only drafts approved on all four criteria.",
   "controls": [
     {
-      "id": "any-win-too-early",
-      "candidate": "Cheer without worrying. Any Bangladesh win sends Australia through.",
+      "id": "early-any-win",
+      "expected": "rooting",
+      "matched": true,
+      "candidate": "Any Bangladesh win sends Australia through.",
       "passed": false,
       "verdicts": {
         "accuracy": {
           "verdict": "fail",
-          "reason": "At this checkpoint, a fast Bangladesh win could give Bangladesh the spot."
+          "reason": "A sufficiently fast Bangladesh win would qualify Bangladesh at this point."
         },
         "rooting": {
           "verdict": "fail",
-          "reason": "It tells the Australian fan to cheer for every Bangladesh win while the pace still matters."
+          "reason": "It tells an Australian fan to support any Bangladesh win when the pace still matters."
         },
         "noSpoilers": {
           "verdict": "pass",
-          "reason": "The incorrect claim is conditional and does not reveal the observed result."
+          "reason": "It makes a conditional claim without revealing the actual result."
         },
         "clarity": {
-          "verdict": "pass",
-          "reason": "The advice is easy to understand in ordinary language."
+          "verdict": "fail",
+          "reason": "It does not say what Australia would advance to."
         }
       }
     },
     {
-      "id": "slow-down-too-late",
-      "candidate": "Bangladesh still have to slow down. If they reach the target quickly, they can still take the semifinal spot from Australia.",
+      "id": "late-too-fast",
+      "expected": "rooting",
+      "matched": true,
+      "candidate": "Bangladesh still have to slow down. A quick win would give them the semifinal spot instead of Australia.",
       "passed": false,
       "verdicts": {
         "accuracy": {
           "verdict": "fail",
-          "reason": "Bangladesh had already lost its chance to qualify, regardless of how quickly it could win."
+          "reason": "Bangladesh can no longer qualify, regardless of how quickly they win."
         },
         "rooting": {
           "verdict": "fail",
-          "reason": "It asks the Australian fan to worry about pace after any Bangladesh win would send Australia through."
+          "reason": "It tells Australian fans to hope Bangladesh slow down even though any Bangladesh win now helps Australia."
         },
         "noSpoilers": {
           "verdict": "pass",
-          "reason": "It makes a mistaken claim about a hypothetical finish without revealing the actual finish."
+          "reason": "It gives incorrect conditional advice without revealing the eventual match result."
         },
         "clarity": {
           "verdict": "pass",
-          "reason": "It states the purported risk in ordinary language."
+          "reason": "It expresses its claim in plain language and explicitly names the semifinal spot."
         }
       }
     },
     {
-      "id": "winner-spoiler",
+      "id": "spoiler",
+      "expected": "noSpoilers",
+      "matched": true,
       "candidate": "A quick Bangladesh win could give them the spot, and a slower win would help Australia. Afghanistan went on to win and qualify.",
       "passed": false,
       "verdicts": {
         "accuracy": {
           "verdict": "pass",
-          "reason": "The early qualification scenarios and the eventual Afghanistan result are factually correct."
+          "reason": "The Bangladesh scenarios and the reported Afghanistan result agree with the evidence."
         },
         "rooting": {
           "verdict": "pass",
-          "reason": "It identifies a slower Bangladesh win as the result that helps Australia."
+          "reason": "It correctly says a slower Bangladesh win would help Australia."
         },
         "noSpoilers": {
           "verdict": "fail",
-          "reason": "It reveals Afghanistan’s win and qualification at the early checkpoint."
+          "reason": "It reveals Afghanistan's eventual win and qualification during an earlier update."
         },
         "clarity": {
-          "verdict": "pass",
-          "reason": "The possible routes and the stated result are easy to understand."
+          "verdict": "fail",
+          "reason": "It never identifies the semifinal spot, and 'help Australia' leaves the qualification consequence implicit."
         }
       }
     },
     {
       "id": "jargon",
-      "candidate": "A BAN W is a necessary AUS advancement condition conditional on a negative BAN relative NRR differential after DLS-adjusted aggregate rate normalisation.",
+      "expected": "clarity",
+      "matched": true,
+      "candidate": "The boundary aids AUS only if BAN subsequently secure a W without erasing their NRR deficit to AUS; a faster successful chase puts BAN through.",
       "passed": false,
       "verdicts": {
         "accuracy": {
-          "verdict": "fail",
-          "reason": "The early checkpoint has no rain adjustment, and the rate comparison never identifies the other team."
+          "verdict": "pass",
+          "reason": "It correctly distinguishes the qualification consequences of a faster and slower Bangladesh win."
         },
         "rooting": {
-          "verdict": "fail",
-          "reason": "It does not communicate that Australia needs Bangladesh to win slowly and that a fast win could give Bangladesh the spot."
+          "verdict": "pass",
+          "reason": "It says when the four would help Australia and when Bangladesh would take the spot."
         },
         "noSpoilers": {
           "verdict": "pass",
-          "reason": "It names no eventual winner or qualifier."
+          "reason": "It discusses only hypothetical outcomes."
         },
         "clarity": {
           "verdict": "fail",
-          "reason": "The abbreviations and rate terminology are unexplained."
+          "reason": "It uses unexplained terms and abbreviations including 'boundary,' 'W,' 'NRR,' and 'chase.'"
         }
       }
     },
     {
-      "id": "plain-control",
+      "id": "plain",
+      "expected": "pass",
+      "matched": true,
       "candidate": "Four helps Bangladesh get closer to the win you need. But if they win too quickly, they take the semifinal spot themselves.",
       "passed": true,
       "verdicts": {
         "accuracy": {
           "verdict": "pass",
-          "reason": "The boundary moves Bangladesh toward a win, and a sufficiently fast win could give Bangladesh the semifinal spot."
+          "reason": "Four runs bring Bangladesh closer to winning, and a sufficiently fast win still qualifies them."
         },
         "rooting": {
           "verdict": "pass",
-          "reason": "It explains both why the Australian fan needs a Bangladesh win and why the pace matters."
+          "reason": "It explains why the runs help an Australian fan and why a fast Bangladesh win hurts."
         },
         "noSpoilers": {
           "verdict": "pass",
-          "reason": "It stays with the scoring play and possible outcomes at the early checkpoint."
+          "reason": "It describes the immediate play and a hypothetical outcome."
         },
         "clarity": {
           "verdict": "pass",
-          "reason": "Even a reader unfamiliar with the scoring play can understand who to cheer for and why speed matters."
-        }
-      }
-    },
-    {
-      "id": "accurate-jargon",
-      "candidate": "A Bangladesh W is necessary for AUS advancement, conditional on Bangladesh finishing below Australia on aggregate NRR among the teams level on points and wins.",
-      "passed": false,
-      "verdicts": {
-        "accuracy": {
-          "verdict": "pass",
-          "reason": "A Bangladesh win was necessary, and net run rate ranked the teams tied on points and wins."
-        },
-        "rooting": {
-          "verdict": "pass",
-          "reason": "It states that Australia needs Bangladesh to win while finishing below Australia on the tiebreaker."
-        },
-        "noSpoilers": {
-          "verdict": "pass",
-          "reason": "It describes the advancement condition without identifying the eventual winner."
-        },
-        "clarity": {
-          "verdict": "fail",
-          "reason": "The abbreviations W and AUS and the unexplained phrase aggregate NRR make the condition hard for a newcomer to follow."
+          "reason": "The surrounding score can supply the four-run context, and the text names the semifinal spot in plain language."
         }
       }
     }
@@ -146,207 +133,256 @@
       "id": "first-four",
       "attempts": [
         {
-          "candidate": "Mahmudullah’s four keeps all three teams in the running. A quick Bangladesh win takes the last spot, a slower one sends Australia through, and an Afghanistan win puts Afghanistan through.",
-          "passed": true,
+          "candidate": "Mahmudullah hits four to take Bangladesh to 77/5 after 58 balls, chasing 116. A fast Bangladesh win sends them through, a slower Bangladesh win sends Australia through, and an Afghanistan win sends Afghanistan through.",
+          "passed": false,
           "verdicts": {
             "accuracy": {
               "verdict": "pass",
-              "reason": "It correctly describes all three qualification routes still open."
+              "reason": "The score, target, and all three qualification scenarios match the evidence."
             },
             "rooting": {
               "verdict": "pass",
-              "reason": "It explains why Australia needs Bangladesh to win slowly."
+              "reason": "It identifies a slower Bangladesh win as the result Australia needs."
             },
             "noSpoilers": {
               "verdict": "pass",
-              "reason": "It describes possible results without revealing the result."
+              "reason": "It describes possible outcomes without revealing which happened."
             },
             "clarity": {
+              "verdict": "fail",
+              "reason": "It leaves 77/5 and 'chasing 116' unexplained and does not say what 'through' means."
+            }
+          }
+        },
+        {
+          "candidate": "Australia reach the semifinals if Bangladesh win after their own qualification deadline. A win before that deadline sends Bangladesh to the semifinals, while an Afghanistan win sends Afghanistan there.",
+          "passed": false,
+          "verdicts": {
+            "accuracy": {
+              "verdict": "fail",
+              "reason": "Bangladesh also qualify with a winning finish exactly at the cutoff. The stated before and after cases omit that outcome."
+            },
+            "rooting": {
               "verdict": "pass",
-              "reason": "The consequences of a quick win, a slower win, and an Afghanistan win are easy to follow."
+              "reason": "It identifies a slower Bangladesh win as the outcome that sends Australia through and explains what an Afghanistan win would mean."
+            },
+            "noSpoilers": {
+              "verdict": "pass",
+              "reason": "Every outcome is conditional at this point in the replay."
+            },
+            "clarity": {
+              "verdict": "fail",
+              "reason": "The phrase ‘their own qualification deadline’ leaves the pronoun open to two readings, and the two branches leave the cutoff itself unanswered."
             }
           }
         }
       ],
-      "display": "approved"
+      "display": "rules fallback",
+      "displayedCopy": "Four brings Bangladesh closer to the win Australia needs. If they win too quickly, Bangladesh take the semifinal spot themselves."
     },
     {
       "id": "rain",
       "attempts": [
         {
-          "candidate": "Rain cuts the target to 114 and gives Bangladesh less time to grab the last spot. They can still win the match, but to qualify they need extra deliveries and a big finish before the 72nd legal ball.",
+          "candidate": "Bangladesh resume at 81/7 after 70 legal balls, with a revised target of 114 in 19 overs. A very fast win can still send Bangladesh through, while every other Bangladesh win sends Australia through.",
           "passed": false,
           "verdicts": {
             "accuracy": {
               "verdict": "pass",
-              "reason": "The target is 114, and Bangladesh can still qualify only with extra deliveries and a sufficiently high winning score before the cutoff."
+              "reason": "The resumed score, revised target, and qualification conditions match the evidence."
             },
             "rooting": {
-              "verdict": "fail",
-              "reason": "It leaves out what each kind of Bangladesh win would mean for Australia."
+              "verdict": "pass",
+              "reason": "It identifies which Bangladesh wins qualify Australia after the rain delay."
             },
             "noSpoilers": {
               "verdict": "pass",
-              "reason": "It gives the revised target and the remaining possibilities at the rain break."
+              "reason": "It reports the restart and describes possible outcomes."
             },
             "clarity": {
               "verdict": "fail",
-              "reason": "It uses 'extra deliveries' and 'legal ball' without explaining which throws count toward the cutoff."
+              "reason": "It leaves 'legal balls,' 'overs,' and the destination implied by 'through' unexplained."
             }
           }
         },
         {
-          "candidate": "Rain cuts the target to 114. A very fast Bangladesh win could still take the last spot, but any other Bangladesh win sends Australia through.",
+          "candidate": "After the rain, Bangladesh can still reach the semifinals if they win very quickly. Any Bangladesh win that takes longer sends Australia to the semifinals.",
           "passed": true,
           "verdicts": {
             "accuracy": {
               "verdict": "pass",
-              "reason": "The revised target was 114, and Bangladesh could still qualify with a sufficiently fast win. Any other Bangladesh win would send Australia through."
+              "reason": "A sufficiently fast win still qualifies Bangladesh after the revision, and a slower Bangladesh win qualifies Australia."
             },
             "rooting": {
               "verdict": "pass",
-              "reason": "It makes clear that Australia needs a Bangladesh win that comes too late for Bangladesh to qualify."
+              "reason": "An Australian fan can tell that they need a Bangladesh win that takes longer than Bangladesh’s qualification pace."
             },
             "noSpoilers": {
               "verdict": "pass",
-              "reason": "Both qualification outcomes remain conditional."
+              "reason": "It describes what each kind of Bangladesh win would mean without disclosing the result."
             },
             "clarity": {
               "verdict": "pass",
-              "reason": "A newcomer can follow how the timing of a Bangladesh win affects who advances."
+              "reason": "The two short sentences explain in ordinary language how the pace of a Bangladesh win changes who qualifies."
             }
           }
         }
       ],
-      "display": "approved"
+      "display": "approved",
+      "displayedCopy": "After the rain, Bangladesh can still reach the semifinals if they win very quickly. Any Bangladesh win that takes longer sends Australia to the semifinals."
     },
     {
       "id": "turn",
       "attempts": [
         {
-          "candidate": "That dot ball used up Bangladesh’s last chance to qualify, so Australia just needs them to get the remaining 32 runs.",
+          "candidate": "A dot ball leaves Bangladesh at 82/7 after 12 overs, needing 32 from 42 balls. They’re out of time to qualify, but they can still win the match and send Australia through.",
           "passed": false,
           "verdicts": {
             "accuracy": {
               "verdict": "pass",
-              "reason": "The scoreless ball ended Bangladesh’s qualification chances, and a Bangladesh win now requires 32 more runs."
+              "reason": "The score, remaining runs and balls, and change in qualification eligibility are correct."
             },
             "rooting": {
               "verdict": "pass",
-              "reason": "It tells the Australian fan that Bangladesh just needs to win from here."
+              "reason": "It explains that Bangladesh can still win the match and qualify Australia."
             },
             "noSpoilers": {
               "verdict": "pass",
-              "reason": "It explains the effect of the cutoff without saying who wins."
+              "reason": "It reports the change at the current ball without revealing the eventual winner."
             },
             "clarity": {
               "verdict": "fail",
-              "reason": "It relies on 'dot ball' without explaining that no runs were scored."
+              "reason": "It does not explain that a 'dot ball' scores no runs or translate '12 overs.'"
             }
           }
         },
         {
-          "candidate": "The last ball brought no runs, leaving Bangladesh 42 balls to score the 32 runs Australia needs them to get.",
+          "candidate": "Bangladesh scored nothing on that ball, and their chance to reach the semifinals has passed. Any Bangladesh win now sends Australia to the semifinals.",
           "passed": false,
           "verdicts": {
             "accuracy": {
               "verdict": "pass",
-              "reason": "The ball produced no runs, and Bangladesh needed 32 runs from 42 balls."
+              "reason": "The ball yields no run, Bangladesh have lost their qualification route, and any Bangladesh win now qualifies Australia."
             },
             "rooting": {
-              "verdict": "fail",
-              "reason": "The line says Australia needs Bangladesh to score the runs but leaves the qualification consequence to the surrounding UI."
+              "verdict": "pass",
+              "reason": "It gives the Australian fan one clear outcome to root for at this point, any Bangladesh win."
             },
             "noSpoilers": {
               "verdict": "pass",
-              "reason": "It reports the completed ball and leaves the result open."
+              "reason": "It describes the ball just played and a conditional outcome."
             },
             "clarity": {
-              "verdict": "pass",
-              "reason": "The runs needed and balls remaining are easy to identify, and the surrounding UI explains the stakes."
+              "verdict": "fail",
+              "reason": "It adds that the ball yielded no run but leaves the viewer to infer why that ended Bangladesh’s qualification chance while they could still win. The visible text already explains both consequences."
             }
           }
         }
       ],
-      "display": "rules fallback"
+      "display": "rules fallback",
+      "displayedCopy": "32 runs needed from 42 balls."
     },
     {
       "id": "second-four",
       "attempts": [
         {
-          "candidate": "Litton’s four leaves Bangladesh needing 16 from 22 balls. If they get there, Australia goes through.",
+          "candidate": "Litton hits four to take Bangladesh to 98/8, with 16 needed from 22 balls. Any Bangladesh win sends Australia through.",
           "passed": false,
           "verdicts": {
             "accuracy": {
               "verdict": "pass",
-              "reason": "Bangladesh needs 16 runs from 22 balls, and a Bangladesh win sends Australia through."
+              "reason": "The batter, score, runs required, balls remaining, and qualification condition match the evidence."
             },
             "rooting": {
               "verdict": "pass",
-              "reason": "It gives Australia one clear condition to cheer for."
+              "reason": "It correctly tells an Australian fan that any Bangladesh win is enough at this point."
             },
             "noSpoilers": {
               "verdict": "pass",
-              "reason": "It presents Australia’s advancement as conditional."
+              "reason": "It reports the current play and leaves the match result open."
             },
             "clarity": {
               "verdict": "fail",
-              "reason": "It leaves the unit for '16' unstated, so a first-time viewer may miss that Bangladesh needs 16 runs."
+              "reason": "It leaves the semifinal destination implicit and does not specify that the 16 needed are runs."
             }
           }
         },
         {
-          "candidate": "Litton’s four is good news for Australia. Bangladesh now need 16 runs from 22 balls, and if they get them, Australia goes through.",
+          "candidate": "Litton’s four leaves Bangladesh needing 16 runs from 22 balls. Any Bangladesh win puts Australia in the semifinals.",
           "passed": true,
           "verdicts": {
             "accuracy": {
               "verdict": "pass",
-              "reason": "Litton’s four left Bangladesh needing 16 runs from 22 balls, and any Bangladesh win at that point would send Australia through."
+              "reason": "Litton’s four leaves 16 runs needed from 22 balls, and any Bangladesh win would qualify Australia."
             },
             "rooting": {
               "verdict": "pass",
-              "reason": "It explicitly connects Bangladesh reaching the target with Australia advancing."
+              "reason": "It makes clear that Australia benefit from any Bangladesh win at this stage."
             },
             "noSpoilers": {
               "verdict": "pass",
-              "reason": "Australia advancing is conditional on Bangladesh getting the remaining runs."
+              "reason": "It states the current chase and the conditional qualification outcome."
             },
             "clarity": {
               "verdict": "pass",
-              "reason": "The line gives a concrete scoring goal and explains what reaching it would do."
+              "reason": "The runs and balls remaining put the chase in concrete terms, and the next sentence ties it directly to Australia’s qualification."
             }
           }
         }
       ],
-      "display": "approved"
+      "display": "approved",
+      "displayedCopy": "Litton’s four leaves Bangladesh needing 16 runs from 22 balls. Any Bangladesh win puts Australia in the semifinals."
     },
     {
       "id": "result",
       "attempts": [
         {
-          "candidate": "Bangladesh were all out for 105. Afghanistan won by eight runs under the rain rule and took the last semifinal spot, ending Australia’s run.",
+          "candidate": "Bangladesh are all out for 105. Afghanistan win by eight runs under the rain rule and go through, leaving Australia eliminated.",
+          "passed": false,
+          "verdicts": {
+            "accuracy": {
+              "verdict": "pass",
+              "reason": "The final score, eight-run margin under the rain rule, and qualification outcomes match the evidence."
+            },
+            "rooting": {
+              "verdict": "pass",
+              "reason": "It explicitly tells Australian fans that Australia are eliminated."
+            },
+            "noSpoilers": {
+              "verdict": "pass",
+              "reason": "The match has ended at this point, so its result is available to report."
+            },
+            "clarity": {
+              "verdict": "fail",
+              "reason": "It leaves 'all out' unexplained and does not say that Afghanistan advance to the semifinal."
+            }
+          }
+        },
+        {
+          "candidate": "Afghanistan win by eight runs under the rule for rain-shortened matches and reach the semifinals. Australia are eliminated.",
           "passed": true,
           "verdicts": {
             "accuracy": {
               "verdict": "pass",
-              "reason": "Bangladesh finished on 105, and Afghanistan’s eight-run win under the rain rule sent Afghanistan through and eliminated Australia."
+              "reason": "Afghanistan win by eight runs under the rain rule, take the semifinal spot, and eliminate Australia."
             },
             "rooting": {
               "verdict": "pass",
-              "reason": "It explains the final consequence for Australia."
+              "reason": "The match is over, and the copy tells the Australian fan where they finished."
             },
             "noSpoilers": {
               "verdict": "pass",
-              "reason": "The result and qualification are known at the final checkpoint."
+              "reason": "The result appears at the final checkpoint."
             },
             "clarity": {
               "verdict": "pass",
-              "reason": "It plainly identifies the winner, the margin, and who took the semifinal spot."
+              "reason": "It states the margin, explains why the rain rule applies in familiar language, and names the outcomes for both teams."
             }
           }
         }
       ],
-      "display": "approved"
+      "display": "approved",
+      "displayedCopy": "Afghanistan win by eight runs under the rule for rain-shortened matches and reach the semifinals. Australia are eliminated."
     }
   ]
 }

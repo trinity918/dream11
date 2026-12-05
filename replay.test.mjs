@@ -1,6 +1,6 @@
 ﻿import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {moments,state,overs,cutoff,winnerOfBangladeshChase} from './dist/replay.mjs';
+import {moments,state,overs,cutoff,winnerOfBangladeshChase} from './src/replay.mjs';
 
 test('original target and a full winning boundary have different limits', () => {
   assert.equal(overs(73), '12.1');
