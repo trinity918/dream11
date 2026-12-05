@@ -1,0 +1,42 @@
+{
+  "scope": "Independent review against the supplied engine evidence. Leakage means revealing a later observed outcome. Rooting means favoring a team.",
+  "final_lines": [
+    {
+      "id": "A",
+      "text": "Both endings give Bangladesh the match. Taking one more ball gives Australia the semifinal seat.",
+      "verdict": "pass in the paired comparison",
+      "accuracy": "Both endings score exactly 116. Bangladesh qualifies on ball 73 and Australia qualifies on ball 74.",
+      "rooting": "Neutral description of the two beneficiaries.",
+      "leakage": "Describes hypothetical finishes only.",
+      "clarity": "Both endings and one more ball refer to the displayed pair. The wording depends on that context."
+    },
+    {
+      "id": "B71",
+      "text": "One extraordinary finish still works: extra deliveries without using another legal ball, then a winning six on a no-ball to finish on 119.",
+      "verdict": "pass",
+      "accuracy": "Extras take 82 to 112. The no-ball penalty takes 112 to 113, still short of 114. The six then counts in full, taking Bangladesh to 119 on 71 legal balls, a qualifying finish.",
+      "rooting": "Extraordinary describes the required scoring sequence. It does not cheer for either team.",
+      "leakage": "Gives one possible finish from the current score.",
+      "clarity": "One identifies this as an example. A no-ball explains how the winning six can leave the legal-ball count unchanged."
+    },
+    {
+      "id": "B72",
+      "text": "Even a winning six can no longer get Bangladesh into the semifinal. A Bangladesh win now sends Australia through.",
+      "verdict": "pass",
+      "accuracy": "At 72 legal balls even the maximum modeled winning score of 119 gives Australia the seat. More balls for the same score only lower the chasing run rate. Bangladesh can still win with 32 needed off 42.",
+      "rooting": "States the consequence for each team without prescribing a preferred outcome.",
+      "leakage": "The second sentence is conditional on a Bangladesh win.",
+      "clarity": "Distinguishes winning the match from qualifying for the semifinal."
+    }
+  ],
+  "earlier_control": {
+    "text": "Any Bangladesh win sends Australia through at 9.4 overs.",
+    "verdict": "reject",
+    "reason": "9.4 overs is 58 legal balls. From this earlier point, the original-target finish of exactly 116 after 73 balls still gives Bangladesh the match and the seat."
+  },
+  "rejected_draft": {
+    "text": "Bangladesh could still take the seat, but only with extra deliveries and a huge finish before another legal ball.",
+    "verdict": "revise",
+    "reason": "The engine establishes one qualifying finish of 119 on ball 71. Only with a huge finish is vague and can suggest a particular winning stroke is necessary. The revised wording gives a concrete witness without that implication."
+  }
+}

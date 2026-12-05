@@ -79,6 +79,26 @@ try {
     assert.equal(await page.locator('#end-Bangladesh').getAttribute('visibility'),'hidden');
     assert.deepEqual(errors,[]);
     console.log(viewport.width + 'px full replay, keyboard, reduced motion, Back and Restart passed');
+    await page.getByRole('link',{name:/What if Bangladesh wins either way/}).click();
+    for (const [score, balls] of [[116,73],[119,75],[121,77]]) {
+      await page.getByRole('button',{name:score + ' runs'}).click();
+      assert.match(await page.locator('.endings section').first().innerText(),new RegExp(balls + ' balls'));
+      assert.match(await page.locator('.endings section').last().innerText(),new RegExp((balls + 1) + ' balls'));
+      assert.deepEqual(await page.locator('.endings h2').allTextContents(),['Bangladesh','Australia']);
+    }
+    await page.getByText('Back to the replay',{exact:true}).click();
+    await page.getByRole('button',{name:'Worry',exact:true}).click();
+    await page.locator('#next').click();
+    await page.locator('#next').click();
+    await page.getByRole('link',{name:/Rewind one ball/}).click();
+    assert.equal(await page.locator('#end-Bangladesh').getAttribute('visibility'),'hidden');
+    await page.getByRole('link',{name:/Play the next ball/}).click();
+    await page.getByRole('heading',{name:'The route is closed.'}).waitFor();
+    assert.equal(await page.locator('#end-Bangladesh').getAttribute('visibility'),'visible');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.getByText('Back to the replay',{exact:true}).click();
+    assert.match(await page.locator('#match').innerText(),/82\/7/);
+    console.log(viewport.width + 'px paired outcomes and single-ball rewind passed');
     await page.close();
   }
 } finally {

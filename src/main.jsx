@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { fallback, moments, overs, sources, state } from './replay.mjs';
 import explanations from './explanations.json';
 import './style.css';
+import { cutoff, winnerOfBangladeshChase } from './replay.mjs';
 
 const choices = ['Cheer', 'Worry', 'A bit of both'];
 const responses = {
@@ -73,7 +74,7 @@ function Maths({ moment, result }) {
           A finish on exactly {moment.target} qualifies Bangladesh through {overs(result.ordinaryCutoff)} overs ({result.ordinaryCutoff} legal balls).
           A full winning six can take them to {moment.target + 5} and extend that limit to {overs(result.boundaryCutoff)} overs ({result.boundaryCutoff} legal balls).
         </p>
-        {moment.target === 114 && <p>After the rain, Afghanistan are credited with 113 in 114 balls for the group tiebreaker. After 71 legal balls, Bangladesh still had a mathematical chance with extra deliveries and a winning six. At 72, that chance was gone.</p>}
+        {moment.target === 114 && <p>After the rain, Afghanistan are credited with 113 in 114 balls for the group tiebreaker. Extra deliveries can add runs without using a legal ball.</p>}
         {moment.winner && <p>Bangladesh finished on 105. The rain-adjusted par score was 113.</p>}
         <p>
           Match sources (may reveal the result){' '}
@@ -89,7 +90,7 @@ function Maths({ moment, result }) {
   );
 }
 
-function Replay() {
+function Replay({ hidden }) {
   const [index, setIndex] = useState(0);
   const [selections, setSelections] = useState({});
   const heading = useRef(null);
@@ -127,6 +128,7 @@ function Replay() {
     goTo(0);
   }
 
+  if (hidden) return null;
   return (
     <main className={`programme${index > 0 ? ' in-progress' : ''}`}>
       <header className="masthead">
@@ -178,6 +180,10 @@ function Replay() {
               <button id="restart" type="button" disabled={index === 0 && !revealed} onClick={restart}>Restart</button>
             </div>
           </div>
+          <nav className="match-links" aria-label="Explore this match">
+            <a href="#endings">What if Bangladesh wins either way? <span aria-hidden="true">↗</span></a>
+            {turningPoint && <a href="#ball-71">Rewind one ball <span aria-hidden="true">↶</span></a>}
+          </nav>
           {revealed && <Maths key={current.id} moment={current} result={result} />}
         </section>
       </div>
@@ -186,4 +192,65 @@ function Replay() {
   );
 }
 
-createRoot(document.getElementById('root')).render(<Replay />);
+function Endings() {
+  const [score, setScore] = useState(116);
+  const lastBall = cutoff(116, 120, score);
+  return <>
+    <h1>Two endings</h1>
+    <p className="deck">What if Bangladesh wins either way?</p>
+    <p>Imagine two finishes from the first four, before the rain. Bangladesh score the same total in both. Only the last ball changes.</p>
+    <fieldset><legend>Choose Bangladesh’s winning score</legend>
+      <div className="choices">{[116,119,121].map(n => <button key={n} aria-pressed={score === n} onClick={() => setScore(n)}>{n} runs</button>)}</div>
+    </fieldset>
+    <div className="endings" aria-live="polite">{[lastBall,lastBall + 1].map((balls,i) =>
+      <section key={i}><p className="event">{i ? 'One ball later' : 'Fast finish'}</p>
+        <p>{score} runs in <strong>{balls} balls</strong></p>
+        <h2>{winnerOfBangladeshChase(score,balls,116,120)}</h2><p>takes the semifinal seat</p>
+      </section>)}</div>
+    <p>Both endings give Bangladesh the match. Taking one more ball gives Australia the semifinal seat.</p>
+    <a href="#replay">Back to the replay</a>
+  </>;
+}
+
+function BallReview({balls}) {
+  const moment = {...moments.find(m => m.id === 'turn'), balls};
+  const result = state(moment);
+  return <>
+    <h1>One ball apart</h1>
+    <p className="deck">Can Bangladesh still take the seat?</p>
+    <RouteMap result={result} />
+    <div className="match">Bangladesh 82/7 · {overs(balls)} overs · Target 114</div>
+    <p className="event">{balls === 71 ? 'Ball 71 · Tanzim takes a single' : 'Ball 72 · Litton scores nothing'}</p>
+    <h2>{result.bangladeshOpen ? 'The route is still open.' : 'The route is closed.'}</h2>
+    <p>{result.bangladeshOpen ? 'One extraordinary finish still works: extra deliveries without using another legal ball, then a winning six on a no-ball to finish on 119.' : 'Even a winning six can no longer get Bangladesh into the semifinal. A Bangladesh win now sends Australia through.'}</p>
+    <p>{result.runsNeeded} runs still needed to win the match. {result.ballsLeft} balls left.</p>
+    <a className="primary" href={balls === 71 ? '#ball-72' : '#ball-71'}>{balls === 71 ? 'Play the next ball →' : '← Rewind one ball'}</a>
+    <a href="#replay">Back to the replay</a>
+    <Maths moment={moment} result={result} />
+  </>;
+}
+
+function App() {
+  const [route, setRoute] = useState(window.location.hash);
+  const page = useRef(null);
+  React.useEffect(() => {
+    const navigate = () => setRoute(window.location.hash);
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, []);
+  const exploring = ['#endings','#ball-71','#ball-72'].includes(route);
+  useLayoutEffect(() => {
+    if (!route) return;
+    const title = exploring ? page.current?.querySelector('h1') : document.querySelector('#moment h2');
+    title?.setAttribute('tabindex','-1');
+    title?.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  },[route, exploring]);
+  return <><Replay hidden={exploring} />{exploring &&
+    <main className="programme study" ref={page}>
+      <header className="masthead"><a href="#replay">← One Seat Left</a><span>Historical replay</span></header>
+      {route === '#endings' ? <Endings /> : <BallReview balls={route === '#ball-71' ? 71 : 72} />}
+    </main>}</>;
+}
+
+createRoot(document.getElementById('root')).render(<App />);
