@@ -3,6 +3,25 @@ import { createRoot } from 'react-dom/client';
 import { fallback, moments, overs, sources, state } from './replay.mjs';
 import explanations from './explanations.json';
 import './style.css';
+import { fanGuide } from './fan-guide.mjs';
+
+let guideRequest;
+function AskMoment({ moment }) {
+  const [question, select] = useState('');
+  const [cache, setCache] = useState({});
+  const facts = fanGuide(moment);
+  async function ask(label) {
+    select(label);
+    guideRequest ??= fetch('/fan-guide.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    setCache(await guideRequest);
+  }
+  const approved = cache[moment.id]?.[question];
+  return <details><summary>Ask about this moment</summary>
+    <div className="choices">{Object.keys(facts).map(label =>
+      <button key={label} aria-pressed={question === label} onClick={() => ask(label)}>{label}</button>)}</div>
+    {question && <div className="response" aria-live="polite"><strong>{approved ? 'AI explanation' : 'Match facts'}</strong><p>{approved || facts[question]}</p></div>}
+  </details>;
+}
 import { cutoff, winnerOfBangladeshChase } from './replay.mjs';
 
 const choices = ['Cheer', 'Worry', 'A bit of both'];
@@ -184,6 +203,7 @@ function Replay({ hidden }) {
             <a href="#endings">What if Bangladesh wins either way? <span aria-hidden="true">↗</span></a>
             {turningPoint && <a href="#ball-71">Rewind one ball <span aria-hidden="true">↶</span></a>}
           </nav>
+          {revealed && <AskMoment key={'guide-' + current.id} moment={current} />}
           {revealed && <Maths key={current.id} moment={current} result={result} />}
         </section>
       </div>

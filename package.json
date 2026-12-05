@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node build-guide.mjs",
     "start": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "test": "node --test replay.test.mjs",
     "test:browser": "node browser-check.mjs",

@@ -72,7 +72,10 @@ try {
     await page.locator('#next').click();
     assert.equal(await page.locator('h2').innerText(),'Afghanistan take the seat.');
     assert.equal(await page.locator('.teams .afghanistan').getByText('Qualified',{exact:true}).count(),1);
-    await page.locator('summary').click();
+    await page.getByText('Ask about this moment',{exact:true}).click();
+    await page.getByRole('button',{name:'What does the score mean?'}).click();
+    assert.ok(await page.locator('details .response p').innerText());
+    await page.getByText('Show the maths',{exact:true}).click();
     assert.match(await page.locator('#maths-content').innerText(),/73 legal balls/);
     await page.locator('#restart').click();
     assert.equal(await page.locator('#next').isVisible(),false);
