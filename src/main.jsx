@@ -22,6 +22,89 @@ function AskMoment({ moment }) {
     {question && <div className="response" aria-live="polite"><strong>{approved ? 'AI explanation' : 'Match facts'}</strong><p>{approved || facts[question]}</p></div>}
   </details>;
 }
+function ChatBot({ moment }) {
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef(null);
+
+  async function send(e) {
+    e.preventDefault();
+    const question = input.trim();
+    if (!question || loading) return;
+    setInput('');
+    const next = [...messages, { role: 'user', text: question }];
+    setMessages(next);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question,
+          context: {
+            id: moment.id,
+            runs: moment.runs,
+            wickets: moment.wickets,
+            balls: moment.balls,
+            target: moment.target,
+            quota: moment.quota,
+            winner: moment.winner,
+          },
+        }),
+      });
+      const data = await res.json();
+      setMessages([...next, { role: 'ai', text: data.answer || data.error || 'No response.' }]);
+    } catch {
+      setMessages([...next, { role: 'ai', text: 'Could not reach the AI. Try again.' }]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  React.useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [messages, loading]);
+
+  return (
+    <details className="chatbot">
+      <summary>Ask the AI anything</summary>
+      {messages.length > 0 && (
+        <ul className="chatbot-messages" aria-live="polite" aria-label="Conversation">
+          {messages.map((m, i) => (
+            <li key={i} className={`chatbot-msg chatbot-msg--${m.role}`}>
+              <span className="chatbot-label">{m.role === 'user' ? 'You' : 'AI'}</span>
+              <span>{m.text}</span>
+            </li>
+          ))}
+          {loading && (
+            <li className="chatbot-msg chatbot-msg--ai chatbot-msg--loading">
+              <span className="chatbot-label">AI</span>
+              <span aria-label="Thinking">···</span>
+            </li>
+          )}
+          <li ref={bottomRef} aria-hidden="true" />
+        </ul>
+      )}
+      <form className="chatbot-form" onSubmit={send}>
+        <input
+          className="chatbot-input"
+          type="text"
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          placeholder="Ask about the match or qualifying…"
+          maxLength={500}
+          aria-label="Your question"
+          disabled={loading}
+        />
+        <button className="chatbot-send" type="submit" disabled={loading || !input.trim()}>
+          {loading ? '…' : 'Ask'}
+        </button>
+      </form>
+    </details>
+  );
+}
+
 import { cutoff, winnerOfBangladeshChase } from './replay.mjs';
 
 const choices = ['Cheer', 'Worry', 'A bit of both'];
@@ -204,6 +287,7 @@ function Replay({ hidden }) {
             {turningPoint && <a href="#ball-71">Rewind one ball <span aria-hidden="true">↶</span></a>}
           </nav>
           {revealed && <AskMoment key={'guide-' + current.id} moment={current} />}
+          {revealed && <ChatBot key={'chat-' + current.id} moment={current} />}
           {revealed && <Maths key={current.id} moment={current} result={result} />}
         </section>
       </div>
