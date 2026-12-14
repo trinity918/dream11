@@ -75,3 +75,19 @@ export function fallback(moment, current = state(moment)) {
   return `${current.runsNeeded} runs needed from ${current.ballsLeft} balls.`;
 }
 
+
+export const perspectives = ['Australia', 'Bangladesh', 'Afghanistan'];
+export const ball71 = {...moments[2], id:'ball-71', balls:71, event:'Tanzim takes a single'};
+
+export function changesBetween(previous, current) {
+  if (!previous) return [];
+  const before = state(previous);
+  const after = state(current);
+  const changes = [];
+  if (previous.target !== current.target) changes.push('Target revised');
+  for (const team of perspectives) {
+    if (before.open[team] && !after.open[team]) changes.push(team + ' route closed');
+  }
+  if (before.matchOpen && !after.matchOpen) changes.push('Match decided');
+  return changes;
+}

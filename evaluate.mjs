@@ -1,6 +1,8 @@
 ﻿import {writeFile} from 'node:fs/promises';
 import {moments,state,fallback,overs} from './src/replay.mjs';
 
+import {fanGuide} from './src/fan-guide.mjs';
+
 const {EVALUATOR_BASE_URL:base, EVALUATOR_MODEL:modelId, EVALUATOR_API_KEY:key} = process.env;
 if (!base || !modelId) throw new Error('Set EVALUATOR_BASE_URL and EVALUATOR_MODEL before running the optional API workflow.');
 const criteria = ['accuracy','rooting','noSpoilers','clarity'];
@@ -11,7 +13,7 @@ const persist = async () => writeFile('evaluator-results.json',encode(report));
 const describe = (moment) => {
   const now = state(moment);
   return {
-    event:moment.event, score:moment.runs + '/' + moment.wickets, overs:overs(moment.balls),
+    perspective:'Australia', evidence:fanGuide(moment), event:moment.event, score:moment.runs + '/' + moment.wickets, overs:overs(moment.balls),
     target:moment.target, runsNeeded:now.runsNeeded, ballsLeft:now.ballsLeft,
     canBangladeshWin:now.matchOpen, canBangladeshQualify:now.bangladeshOpen,
     australiaCondition:moment.winner ? 'Australia eliminated' : now.australiaCondition,

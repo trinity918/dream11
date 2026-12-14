@@ -19,6 +19,7 @@ async function ask(instructions, evidence) {
 }
 
 const approved = {};
+const questionCount = moments.reduce((sum, moment) => sum + Object.keys(fanGuide(moment)).length, 0);
 if (key) {
   for (const moment of moments) {
     const evidence = fanGuide(moment);
@@ -37,4 +38,4 @@ if (key) {
   }
 }
 await writeFile('dist/fan-guide.json', JSON.stringify(approved));
-console.log('Fan guide:', Object.values(approved).reduce((n, answers) => n + Object.keys(answers).length, 0), 'approved OpenAI answers of 10.');
+console.log('Fan guide:', Object.values(approved).reduce((n, answers) => n + Object.keys(answers).length, 0), 'approved OpenAI answers of', questionCount);

@@ -8,7 +8,7 @@ Run `npm test` for the qualification checks. With Chrome installed and the produ
 
 ## Vercel
 
-The connected GitHub project uses the Vite preset, repository root, `npm ci`, `npm run build`, and the `dist` output directory. These settings are in `vercel.json`. A push to the configured production branch triggers deployment. To verify the public deployment, set `REPLAY_URL` to its URL and run `npm run test:browser`. Production needs no environment variables.
+The connected GitHub project uses the Vite preset, repository root, `npm ci`, `npm run build`, and the `dist` output directory. These settings are in `vercel.json`. A push to the configured production branch triggers deployment. To verify the public deployment, set `REPLAY_URL` to its URL and run `npm run test:browser`. The replay runs without an API key. Live question selection uses OPENAI_API_KEY on Vercel; local preview uses match facts.
 
 ## Match record
 
@@ -36,3 +36,7 @@ The replay uses unrounded net run rates. Cricket Australia's live explainer list
 The actual drafts, revised explanations, and independent model verdicts are in `evaluator-results.json`. Vite bundles the approved text from `src/explanations.json`. The replay computes its own fallback from the match rules.
 
 To repeat the process using an OpenAI-compatible API, set `EVALUATOR_BASE_URL` and `EVALUATOR_MODEL`, and set `EVALUATOR_API_KEY` if the endpoint requires it. Run `npm run evaluate` before building. The script overwrites the audit and approved copy with the new run.
+
+## Demo acceptance cases
+
+At 82/7, moving from legal ball 71 to 72 closes Bangladesh’s qualification route while the match stays open. Switching among the three fans changes the explanation and preserves the checkpoint. Before the result, every question resolves to evidence available at that checkpoint. Unknown questions can be declined. The Solution page presents the cost comparison as an adjustable scenario. Replay navigation and keyboard focus must survive the round trip.
