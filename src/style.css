@@ -253,3 +253,182 @@ footer span:last-child{text-align:end}
   .ball-spread .illustration { --seat-height:clamp(6rem,28vh,10rem); --route-height:4rem; }
   .ball-spread .replay { gap:.5rem; }
 }
+
+.pulse-kicker {
+  display:flex;
+}
+
+.pulse-event {
+  flex:none;
+  max-inline-size:100%;
+}
+
+.pulse-rail {
+  position:relative;
+  flex:0 1 5.9em;
+  min-inline-size:0;
+  block-size:0;
+  container:pulse-rail / inline-size;
+}
+
+.pulse-cue {
+  position:absolute;
+  inset-block-start:0;
+  inset-inline-start:0;
+  display:inline-flex;
+  align-items:center;
+  gap:.4em;
+  padding-inline-start:.9em;
+  white-space:nowrap;
+}
+
+.pulse-mark {
+  position:relative;
+  flex:none;
+  inline-size:.74em;
+  block-size:.74em;
+  display:grid;
+  place-items:center;
+  border:1px solid currentColor;
+  border-radius:50%;
+}
+
+.pulse-mark::before {
+  content:"";
+  border:.13em solid currentColor;
+  border-radius:50%;
+}
+
+.pulse-cue[data-delivery-id] .pulse-mark::after {
+  content:"";
+  position:absolute;
+  inset:-1px;
+  border:1px solid currentColor;
+  border-radius:50%;
+  opacity:0;
+  animation:pulse-ring .6s ease-out;
+}
+
+@keyframes pulse-ring {
+  from { opacity:.7; transform:scale(1); }
+  to { opacity:0; transform:scale(1.55); }
+}
+
+@container pulse-rail (width < 5.65em) {
+  .pulse-word { display:none; }
+}
+
+@container pulse-rail (width < 1.7em) {
+  .pulse-cue { display:none; }
+}
+
+.pulse-settings {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:end;
+  gap:.625rem;
+  padding-block-end:.625rem;
+}
+
+.pulse-speed {
+  display:grid;
+  gap:.25rem;
+  font-weight:700;
+}
+
+.pulse-settings button,
+.pulse-speed select {
+  min-block-size:var(--control-size);
+  padding:.375rem .625rem;
+  border:1px solid var(--rule);
+  border-radius:0;
+  background:var(--paper);
+  color:var(--ink);
+  font:inherit;
+  font-weight:700;
+}
+
+.pulse-speed select {
+  font-size:max(1rem, var(--small));
+}
+
+.pulse-settings button:disabled {
+  opacity:.55;
+  cursor:default;
+}
+
+.pulse-settings button:hover:not(:disabled) {
+  color:var(--aus);
+  border-color:var(--aus);
+}
+
+.pulse-toggle {
+  display:flex;
+  align-items:center;
+  gap:.5rem;
+  min-block-size:var(--control-size);
+  width:fit-content;
+  font-weight:700;
+}
+
+.pulse-toggle input {
+  inline-size:1rem;
+  block-size:1rem;
+  margin:0;
+  accent-color:var(--aus);
+}
+
+.pulse-history {
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+
+.pulse-history li {
+  padding-block:.5rem;
+  border-block-start:1px solid var(--rule);
+}
+
+.pulse-history p {
+  margin-block:.25rem 0;
+}
+
+.pulse-unread {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-inline-size:1.25em;
+  block-size:1.25em;
+  padding-inline:.25em;
+  margin-inline-start:.5em;
+  background:var(--aus);
+  color:#fff;
+  font-size:.7em;
+  font-weight:800;
+  line-height:1;
+  border-radius:999px;
+  vertical-align:middle;
+  letter-spacing:0;
+}
+
+/* CSS-only unread badge — driven by data-unread attribute so DOM text stays
+   exactly "Match updates" for Playwright getByText and screen readers that
+   read the aria-label instead. */
+.pulse-updates summary[data-unread]::after {
+  content: attr(data-unread);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-inline-size:1.25em;
+  block-size:1.25em;
+  padding-inline:.3em;
+  margin-inline-start:.5em;
+  background:var(--aus);
+  color:#fff;
+  font-size:.7em;
+  font-weight:800;
+  line-height:1;
+  border-radius:999px;
+  vertical-align:middle;
+  letter-spacing:0;
+}
