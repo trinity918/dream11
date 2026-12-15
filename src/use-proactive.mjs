@@ -5,6 +5,21 @@ import {buildInsight} from './proactive.mjs';
 const initialMetrics = {deliveries: 0, event: 0, time: 0, suppressed: 0, requests: 0, attempts: 0,
   completions: 0, cacheHits: 0, joined: 0, enriched: 0, fallbacks: 0, stale: 0};
 
+export async function requestInsight(insight) {
+  let data = {outcome: 'fallback', reason: 'endpoint-unavailable'};
+  try {
+    const response = await fetch('/api/insights', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({checkpoint: insight.frameId, team: insight.team}), signal: AbortSignal.timeout(4500)});
+    if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
+      const result = await response.json();
+      if (result.id === insight.id && ['fallback', 'verified'].includes(result.outcome)) data = result;
+    }
+  } catch (error) {
+    if (error.name === 'TimeoutError') data.reason = 'endpoint-timeout';
+  }
+  return data;
+}
+
 export function useProactive() {
   const [snapshot, setSnapshot] = useState({enabled: true, history: [], active: null, announcement: null,
     decisions: [], metrics: initialMetrics});
@@ -36,18 +51,7 @@ export function useProactive() {
   }
 
   async function enrich(insight, scope) {
-    let data = {outcome: 'fallback', reason: 'endpoint-unavailable'};
-    try {
-      const response = await fetch('/api/insights', {method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({checkpoint: insight.frameId, team: insight.team}), signal: AbortSignal.timeout(4500)});
-      if (response.ok && response.headers.get('content-type')?.includes('application/json')) {
-        const result = await response.json();
-        if (result.id === insight.id && ['fallback', 'verified'].includes(result.outcome)) data = result;
-      }
-    } catch (error) {
-      if (error.name === 'TimeoutError') data.reason = 'endpoint-timeout';
-    }
-
+    const data = await requestInsight(insight);
     const current = latest.current;
     const fresh = epoch.current === scope && current.active?.id === insight.id;
     const detail = data.enriched?.addedText;

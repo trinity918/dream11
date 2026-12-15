@@ -4,7 +4,7 @@ await mkdir('qa',{recursive:true});
 import {chromium} from 'playwright';
 const replayUrl = process.env.REPLAY_URL || 'http://127.0.0.1:4173';
 const replayOrigin = new URL(replayUrl).origin;
-const browser = await chromium.launch({channel:'chrome',headless:true});
+const browser = await chromium.launch({...(process.env.PLAYWRIGHT_BUNDLED === '1' ? {} : {channel:'chrome'}),headless:true});
 try {
   for (const viewport of [{width:320,height:640},{width:390,height:844},{width:1440,height:900}]) {
     const page = await browser.newPage({viewport,reducedMotion:'reduce'});
@@ -33,11 +33,16 @@ try {
     assert.equal(new Set(strokes.map(stroke => stroke.width)).size,1);
     assert.equal(new Set(strokes.map(stroke => stroke.pattern)).size,3);
     assert.equal(await page.locator('#next').isVisible(),false);
+    // Masthead controls come first: the Pulse indicator, then the section navigation
+    // (Contents trigger on compact screens, six section links on wide screens).
+    const navStops = [];
     await page.keyboard.press('Tab');
-    // Tab past the Pulse indicator in the masthead to reach the first choice button
-    if (await page.locator(':focus').evaluate(el => el.classList.contains('pulse-indicator'))) {
+    while (navStops.length < 8 && await page.locator(':focus').evaluate(el => Boolean(el.closest('.masthead, .section-strip')))) {
+      navStops.push(await page.locator(':focus').evaluate(el => el.className || el.getAttribute('href')));
       await page.keyboard.press('Tab');
     }
+    assert.match(navStops[0],/^pulse-indicator\b/,'Pulse is the first stop');
+    assert.equal(navStops.length,viewport.width >= 768 && viewport.height >= 700 ? 7 : 2,'Indicator plus section navigation: ' + navStops.join(', '));
     assert.equal(await page.locator(':focus').innerText(),'Cheer');
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('#next').isVisible(),true);
@@ -130,8 +135,8 @@ try {
     assert.match(await page.locator('.condition').innerText(), /route has closed/);
     await page.getByText('Behind the explanation',{exact:true}).click();
     assert.match(await page.locator('details[open]').innerText(), /Bangladesh route closed/);
-    await page.getByRole('link',{name:'The Solution'}).click();
-    await page.getByRole('heading',{name:'The Solution'}).waitFor();
+    await page.locator('.match-links').getByRole('link',{name:/How it works/}).click();
+    await page.getByRole('heading',{name:'Intelligence architecture'}).waitFor();
     await page.getByLabel('Viewers',{exact:true}).fill('10');
     assert.match(await page.locator('.endings').innerText(),/1,000 calls/);
     assert.match(await page.locator('.endings').innerText(),/15 calls/);
@@ -148,7 +153,9 @@ try {
   ];
   const routeHeadings = [
     ['#replay','One seat left'], ['#ball-71','One ball apart'], ['#ball-72','One ball apart'],
-    ['#endings','Two endings'], ['#solution','The Solution']
+    ['#endings','Two endings'], ['#solution','Intelligence architecture'],
+    ['#journey','User journey'], ['#qualification','Who can still qualify?'], ['#intelligence','Three fans, one match'],
+    ['#lab','Scenario lab'], ['#architecture','Intelligence architecture']
   ];
   for (const [width,height] of layoutViewports) {
     const page = await browser.newPage({viewport:{width,height}});

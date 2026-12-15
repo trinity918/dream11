@@ -1,4 +1,7 @@
-import React, { useRef } from 'react';
+﻿import React, { useRef, useState } from 'react';
+import { useAnchoredPanel } from './floating.mjs';
+import { askAboutMoment } from './ask.mjs';
+import { fanGuide } from './fan-guide.mjs';
 
 const replayIntervals = [500, 1000, 2000, 4000];
 
@@ -166,5 +169,150 @@ export function ProactiveReplayControls({
         </div>
       </div>
     </details>
+  );
+}
+
+// ── Pulse ──────────────────────────────────────────────────────────────────────
+// Masthead heartbeat indicator + anchored floating popover.
+// position:fixed via useAnchoredPanel — never shifts page layout.
+
+export function Pulse({
+  open, onToggle, onClose,
+  active, history = [], unreadCount = 0,
+  updatesEnabled, onUpdatesChange,
+  moment, team,
+  question = '', setQuestion,
+  answer, setAnswer,
+  demoEnabled, onDemoChange,
+}) {
+  const anchorRef = useRef(null);
+  const panelRef = useRef(null);
+  const [busy, setBusy] = useState(false);
+
+  const { style, onBlur } = useAnchoredPanel({
+    anchorRef, panelRef, open, onClose, maxWidth: 368,
+  });
+
+  const state = !updatesEnabled ? 'muted'
+    : active?.trigger === 'event' ? 'alert'
+    : active?.trigger === 'time'  ? 'scheduled'
+    : 'monitoring';
+  const stateLabel = { monitoring: 'Monitoring', alert: 'Update', scheduled: 'Scheduled', muted: 'Muted' }[state];
+  const ariaLabel = unreadCount > 0 ? `Pulse, ${stateLabel}, ${unreadCount} unread` : `Pulse, ${stateLabel}`;
+  const previousHistory = history.length > 1 ? history.slice(1) : [];
+
+  async function submitQuestion(e) {
+    e.preventDefault();
+    if (!question.trim() || busy || !moment) return;
+    setBusy(true);
+    try {
+      const result = await askAboutMoment({ question, moment, team });
+      const facts = fanGuide(moment, team);
+      const text = result.text || (result.topic ? facts[result.topic] : null) ||
+        'This checkpoint covers the score and the semifinal stakes. Try a suggested question.';
+      setAnswer({ text, source: result.source });
+    } catch {
+      setAnswer({ text: 'Could not reach the AI. Try again shortly.', source: 'Error' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        ref={anchorRef}
+        type="button"
+        className={`pulse-indicator pulse-indicator--${state}${open ? ' pulse-indicator--open' : ''}`}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        aria-label={ariaLabel}
+        data-pulse-state={state}
+        onClick={onToggle}
+      >
+        <svg className="pulse-wave" viewBox="0 0 32 16" aria-hidden="true" focusable="false">
+          <polyline points="0,8 5,8 7,2 9,14 11,5 13,11 15,8 32,8" />
+        </svg>
+        <span className="pulse-indicator-label" aria-hidden="true">Pulse</span>
+        {unreadCount > 0 && <span className="pulse-indicator-count" aria-hidden="true">{unreadCount}</span>}
+      </button>
+
+      {open && (
+        <div
+          ref={panelRef}
+          className={`pulse-popover pulse-popover--${state}`}
+          role="dialog"
+          aria-label="Pulse"
+          aria-modal="false"
+          style={style}
+          data-pulse-panel
+          onBlur={onBlur}
+        >
+          <div className="pulse-popover-arrow" aria-hidden="true" />
+
+          <div className="pulse-popover-header">
+            <svg className="pulse-wave pulse-wave--sm" viewBox="0 0 32 16" aria-hidden="true" focusable="false">
+              <polyline points="0,8 5,8 7,2 9,14 11,5 13,11 15,8 32,8" />
+            </svg>
+            <strong className="pulse-popover-title">Pulse {String.fromCodePoint(0xB7)} {stateLabel}</strong>
+            <button type="button" className="pulse-popover-dismiss" aria-label="Close Pulse" onClick={onClose}>&#x2715;</button>
+          </div>
+
+          <div className="pulse-popover-body">
+            {active ? (
+              <div className="pulse-popover-notification">
+                <p className="pulse-popover-label">{active.label}</p>
+                <p className="pulse-popover-headline">{active.headline}</p>
+                <p className="pulse-popover-why">{active.why}</p>
+                <p className="pulse-popover-watch"><strong>{active.kind === 'fixture' ? 'Venue' : 'Watch'}</strong>{' '}{active.watch}</p>
+                {active.detail && <p className="pulse-popover-detail">{active.detail}</p>}
+              </div>
+            ) : (
+              <p className="pulse-popover-idle">
+                {updatesEnabled ? 'Monitoring the match. Updates will appear here when something changes.' : 'Match updates are muted.'}
+              </p>
+            )}
+
+            {previousHistory.length > 0 && (
+              <details className="pulse-popover-history">
+                <summary>Previous updates ({previousHistory.length})</summary>
+                <ul className="pulse-history">
+                  {previousHistory.map(item => (
+                    <li key={item.id}><strong>{item.label}</strong><p>{item.text}</p>{item.detail && <p>{item.detail}</p>}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+
+            {moment && (
+              <div className="pulse-popover-ask">
+                <p className="pulse-popover-ask-heading">Still confused?</p>
+                <p className="pulse-popover-ask-sub">Tell us what you want to know.</p>
+                <form className="pulse-popover-form" onSubmit={submitQuestion}>
+                  <input type="text" className="pulse-popover-input" placeholder="Ask about this moment..." maxLength="300"
+                    value={question} onChange={e => { setQuestion(e.target.value); setAnswer(null); }}
+                    aria-label="Your question about this moment" disabled={busy} />
+                  <button type="submit" className="pulse-popover-submit" disabled={busy || !question.trim()}>{busy ? '...' : 'Ask'}</button>
+                </form>
+                {answer && <div className="pulse-popover-answer" aria-live="polite"><strong>{answer.source}</strong><p>{answer.text}</p></div>}
+              </div>
+            )}
+          </div>
+
+          <div className="pulse-popover-footer">
+            <label className="pulse-toggle">
+              <input type="checkbox" checked={updatesEnabled} onChange={e => onUpdatesChange(e.target.checked)} />
+              Show proactive updates
+            </label>
+            {typeof demoEnabled === 'boolean' && (
+              <label className="pulse-toggle">
+                <input type="checkbox" checked={demoEnabled} onChange={e => onDemoChange(e.target.checked)} />
+                Demo colours
+              </label>
+            )}
+          </div>
+        </div>
+      )}
+    </>
   );
 }

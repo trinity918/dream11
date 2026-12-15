@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
 const url = process.env.REPLAY_URL || 'http://127.0.0.1:4173';
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({
+  ...(process.env.PLAYWRIGHT_BUNDLED === '1' ? {} : { channel: 'chrome' }),
+  headless: true,
+});
 const endpoint = '**/api/insights';
 
 // ── Shared locators ────────────────────────────────────────────────────────────
@@ -11,21 +14,21 @@ const cue       = page => page.locator('.pulse-kicker .pulse-cue');
 const following = page => page.getByLabel('Following');
 const indicator = page => page.locator('.pulse-indicator');
 
-// Open the PulsePanel via the masthead indicator button, then return the panel.
+// Open the PulsePopover via the masthead indicator button, then return the popover.
 async function openPulse(page) {
   const btn = indicator(page);
   if (await btn.getAttribute('aria-expanded') !== 'true') await btn.click();
-  await page.locator('.pulse-panel').waitFor({ state: 'visible' });
-  return page.locator('.pulse-panel');
+  await page.locator('.pulse-popover').waitFor({ state: 'visible' });
+  return page.locator('.pulse-popover');
 }
 
-// Close the PulsePanel.
+// Close the PulsePopover.
 async function closePulse(page) {
   const btn = indicator(page);
   if (await btn.getAttribute('aria-expanded') === 'true') {
-    await page.locator('.pulse-panel .pulse-panel-close').click();
+    await page.locator('.pulse-popover .pulse-popover-dismiss').click();
   }
-  await page.locator('.pulse-panel').waitFor({ state: 'hidden' });
+  await page.locator('.pulse-popover').waitFor({ state: 'hidden' });
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -93,7 +96,7 @@ async function assertInViewport(page, selector, height) {
 
 async function diagnostics(page) {
   await page.evaluate(() => { window.location.hash = '#solution'; });
-  await page.getByRole('heading', {name: 'The Solution', exact: true}).waitFor();
+  await page.getByRole('heading', {name: 'Intelligence architecture', exact: true}).waitFor();
   await page.getByText('Pulse diagnostics', {exact: true}).click();
   return page.locator('[data-pulse-metrics]');
 }
@@ -133,21 +136,26 @@ try {
         assert.ok(box && box.y >= 0 && box.y + box.height <= viewport.height,
           `${viewport.width}px: indicator outside viewport: ${JSON.stringify(box)}`);
 
-        // Panel is closed initially
+        // Popover is closed initially
         assert.equal(await btn.getAttribute('aria-expanded'), 'false',
-          `${viewport.width}px: panel should be closed on load`);
+          `${viewport.width}px: popover should be closed on load`);
+        assert.equal(await page.locator('.pulse-popover').count(), 0);
 
-        // Panel opens on click
+        // Popover opens on click
         await btn.click();
-        await page.locator('.pulse-panel').waitFor({state:'visible'});
+        await page.locator('.pulse-popover').waitFor({state:'visible'});
         assert.equal(await btn.getAttribute('aria-expanded'), 'true');
+        assert.equal(await page.locator('.pulse-popover').evaluate(el => getComputedStyle(el).position), 'fixed');
+        assert.ok(await page.locator('.pulse-popover-arrow').isVisible());
 
-        // Panel shows idle monitoring message
-        assert.match(await page.locator('.pulse-panel').innerText(), /Monitoring the match/i);
+        // Popover shows idle monitoring message and Still confused? prompt
+        assert.match(await page.locator('.pulse-popover').innerText(), /Monitoring the match/i);
+        assert.match(await page.locator('.pulse-popover').innerText(), /Still confused\?/);
+        assert.match(await page.locator('.pulse-popover').innerText(), /Tell us what you want to know\./);
 
-        // Close via Close button
-        await page.locator('.pulse-panel .pulse-panel-close').click();
-        await page.locator('.pulse-panel').waitFor({state:'hidden'});
+        // Close via Dismiss button
+        await page.locator('.pulse-popover .pulse-popover-dismiss').click();
+        await page.locator('.pulse-popover').waitFor({state:'hidden'});
         assert.equal(await btn.getAttribute('aria-expanded'), 'false');
       });
     }
@@ -196,7 +204,11 @@ try {
         assert.match(announcement, /32 runs.*42 balls/i);
         assert.doesNotMatch(announcement, /105(?:\/10)?|won by|South Africa|semifinal on June/i);
 
-        // Panel shows the notification automatically (no click required to verify content)
+        // Incoming event notification must NEVER auto-open the popover
+        assert.equal(await indicator(page).getAttribute('aria-expanded'), 'false');
+        assert.equal(await page.locator('.pulse-popover').count(), 0);
+
+        // Open popover manually to verify notification content
         const panel = await openPulse(page);
         assert.match(await panel.innerText(), /32 runs.*42 balls/i);
 
@@ -427,16 +439,27 @@ try {
 
         await assertInViewport(page, '#next', height);
 
-        // Open and close panel — #next must still be in viewport after
+        // Open and close popover — geometry must be identical before, DURING, and after open
+        const beforeOpen = await turnGeometry(page);
         await indicator(page).click();
-        await page.locator('.pulse-panel').waitFor({state:'visible'});
-        // Panel opens above .spread — #next shifts down. Close before geometry check.
-        await page.locator('.pulse-panel .pulse-panel-close').click();
-        await page.locator('.pulse-panel').waitFor({state:'hidden'});
+        await page.locator('.pulse-popover').waitFor({state:'visible'});
+        assert.deepEqual(await turnGeometry(page), beforeOpen, `${width}px: popover must cause zero layout shift while open`);
+        await page.locator('.pulse-popover .pulse-popover-dismiss').click();
+        await page.locator('.pulse-popover').waitFor({state:'hidden'});
+        assert.deepEqual(await turnGeometry(page), beforeOpen, `${width}px: geometry unchanged after closing popover`);
         await assertInViewport(page, '#next', height);
 
-        // Keyboard tab order: h2 → #next → #back
+        // Keyboard order from the indicator: section navigation, then #next → #back
+        assert.equal(await page.locator('.pulse-popover').count(), 0, 'Pulse is closed before tabbing on');
+        const wide = await page.locator('.section-strip').isVisible();
+        const stops = [];
         await page.keyboard.press('Tab');
+        while (stops.length < 8 && await page.locator(':focus').evaluate(el => Boolean(el.closest('.masthead, .section-strip')))) {
+          stops.push(await page.locator(':focus').evaluate(el => el.matches('.section-strip a') ? 'section'
+            : el.matches('.contents-trigger') ? 'contents' : el.className));
+          await page.keyboard.press('Tab');
+        }
+        assert.deepEqual(stops, wide ? Array(5).fill('section') : ['contents'], `${width}px: only section navigation sits between Pulse and the replay`);
         assert.equal(await page.locator(':focus').getAttribute('id'), 'next');
         await page.keyboard.press('Tab');
         assert.equal(await page.locator(':focus').getAttribute('id'), 'back');
@@ -524,6 +547,86 @@ try {
         const line = (await metrics.innerText()).replace(/\s+/g, ' ');
         assert.match(line, /stale replies 1/);
         assert.match(await page.getByRole('list', {name: 'Recent Pulse decisions'}).innerText(), /reply discarded after navigation/);
+      });
+    }
+  });
+
+  await check('Pulse popover supports Escape, outside-click, Q&A grounding, viewport bounds and never auto-opens', async () => {
+    for (const viewport of [{width:280,height:653},{width:320,height:568},{width:390,height:844},{width:1366,height:768}]) {
+      await withPage({ viewport, reducedMotion: 'reduce' }, async page => {
+        await page.route('**/api/chat', async route => {
+          const body = route.request().postDataJSON();
+          assert.equal(body.context.id, 'rain');
+          assert.equal(body.team, 'Australia');
+          await route.fulfill({ json: { topic: 'How does timing matter?', source: 'AI-selected match facts' } });
+        });
+        await openAtRain(page, 'Australia');
+        await cue(page).waitFor({ state: 'visible' });
+
+        // Incoming rain notification updates indicator but never opens popover
+        assert.equal(await indicator(page).getAttribute('data-pulse-state'), 'alert');
+        assert.equal(await indicator(page).getAttribute('aria-expanded'), 'false');
+        assert.equal(await page.locator('.pulse-popover').count(), 0);
+
+        // Open via keyboard activation on indicator
+        const beforeGeometry = await page.evaluate(() => {
+          const mast = document.querySelector('.masthead').getBoundingClientRect();
+          const h2 = document.querySelector('#moment h2').getBoundingClientRect();
+          return { mast: [mast.x, mast.y, mast.width, mast.height], h2: [h2.x, h2.y, h2.width, h2.height] };
+        });
+        await indicator(page).focus();
+        await page.keyboard.press('Enter');
+        const pop = page.locator('.pulse-popover');
+        await pop.waitFor({ state: 'visible' });
+        assert.equal(await indicator(page).getAttribute('aria-expanded'), 'true');
+
+        // Popover stays strictly inside viewport and causes zero layout shift
+        const popBox = await pop.boundingBox();
+        const indBox = await indicator(page).boundingBox();
+        assert.ok(popBox && popBox.x >= 0 && popBox.x + popBox.width <= viewport.width,
+          `${viewport.width}px: popover horizontally within viewport: ${JSON.stringify(popBox)}`);
+        assert.ok(popBox.y >= indBox.y + indBox.height,
+          `${viewport.width}px: popover anchored below indicator`);
+        assert.ok(popBox.y + popBox.height <= viewport.height,
+          `${viewport.width}px: popover vertically constrained to viewport: ${JSON.stringify(popBox)}`);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          `${viewport.width}px: no horizontal overflow with popover open`);
+        assert.ok(await pop.locator('.pulse-popover-scroll').evaluate(el => el.scrollWidth <= el.clientWidth),
+          `${viewport.width}px: no internal horizontal overflow inside popover`);
+
+        const duringGeometry = await page.evaluate(() => {
+          const mast = document.querySelector('.masthead').getBoundingClientRect();
+          const h2 = document.querySelector('#moment h2').getBoundingClientRect();
+          return { mast: [mast.x, mast.y, mast.width, mast.height], h2: [h2.x, h2.y, h2.width, h2.height] };
+        });
+        assert.deepEqual(duringGeometry, beforeGeometry, `${viewport.width}px: zero layout shift`);
+
+        // Ask grounded question via Still confused?
+        await pop.getByLabel('Tell us what you want to know.').fill('How did timing change?');
+        await pop.getByRole('button', { name: 'Ask', exact: true }).click();
+        const ans = pop.locator('.pulse-popover-answer');
+        await ans.waitFor({ state: 'visible' });
+        const ansText = await ans.innerText();
+        assert.match(ansText, /ball 67|ball 71/i);
+        assert.doesNotMatch(ansText, /105|won by|South Africa|route is closed/i);
+        assert.deepEqual(await page.evaluate(() => {
+          const mast = document.querySelector('.masthead').getBoundingClientRect();
+          const h2 = document.querySelector('#moment h2').getBoundingClientRect();
+          return { mast: [mast.x, mast.y, mast.width, mast.height], h2: [h2.x, h2.y, h2.width, h2.height] };
+        }), beforeGeometry, `${viewport.width}px: answering question causes zero layout shift`);
+
+        // Escape dismisses and returns focus to indicator
+        await page.keyboard.press('Escape');
+        await pop.waitFor({ state: 'hidden' });
+        assert.equal(await indicator(page).getAttribute('aria-expanded'), 'false');
+        assert.equal(await page.locator(':focus').evaluate(el => el.classList.contains('pulse-indicator')), true);
+
+        // Re-open and dismiss via outside click (top-left margin outside popover and indicator)
+        await indicator(page).click();
+        await pop.waitFor({ state: 'visible' });
+        await page.mouse.click(4, 24);
+        await pop.waitFor({ state: 'hidden' });
+        assert.equal(await indicator(page).getAttribute('aria-expanded'), 'false');
       });
     }
   });

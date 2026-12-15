@@ -1,15 +1,19 @@
-﻿import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+﻿import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { fallback, moments, overs, sources, state } from './replay.mjs';
 import explanations from './explanations.json';
 import './style.css';
 import { Solution } from './Solution.jsx';
-import { fanGuide, localTopic, questionLimit } from './fan-guide.mjs';
+import { LiveApp } from './LiveApp.jsx';
+import { fanGuide, questionLimit } from './fan-guide.mjs';
+import { askAboutMoment, reviewedAnswer } from './ask.mjs';
 import { frameFor, frames } from './event-stream.mjs';
-import { ProactiveReplayControls, PulseIndicator, PulsePanel, PulseKicker, PulseStatus } from './ProactiveReplay.jsx';
+import { ProactiveReplayControls, Pulse, PulseKicker, PulseStatus } from './ProactiveReplay.jsx';
 import { useProactive } from './use-proactive.mjs';
+import { RouteMap } from './RouteMap.jsx';
+import { Endings, FanViewsPage, QualificationPage, ScenarioLab, UserJourneyPage } from './pages.jsx';
+import { EditionSlot, NextSection, SectionStrip } from './Navigation.jsx';
 
-let guideRequest;
 function AskMoment({ moment, team }) {
   const facts = fanGuide(moment, team);
   const [input, setInput] = useState('');
@@ -17,13 +21,11 @@ function AskMoment({ moment, team }) {
   const [busy, setBusy] = useState(false);
   const request = useRef(0);
   async function select(topic) {
-    request.current++;
+    const id = ++request.current;
     setBusy(false);
     setAnswer({topic, source:'Match facts'});
     if (team !== 'Australia') return;
-    const id = request.current;
-    guideRequest ??= fetch('/fan-guide.json').then(r => r.ok ? r.json() : {}).catch(() => ({}));
-    const approved = (await guideRequest)?.[moment.id]?.[topic];
+    const approved = await reviewedAnswer(moment.id, topic);
     if (approved && request.current === id) setAnswer({topic, approved, source:'Reviewed AI explanation'});
   }
   async function ask(e) {
@@ -32,19 +34,9 @@ function AskMoment({ moment, team }) {
     if (!question || busy) return;
     const id = ++request.current;
     setBusy(true);
-    let result = {topic:localTopic(question, facts), source:'Match facts'};
-    try {
-      const response = await fetch('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({question, team, context:{id:moment.id}})});
-      if (response.ok && response.headers.get('content-type')?.includes('json')) {
-        const data = await response.json();
-        if (data.topic === null || Object.hasOwn(facts, data.topic)) {
-          result = {topic:data.topic, source:data.source === 'AI-selected match facts' ? data.source : 'Match facts'};
-        }
-      }
-    } catch { /* Static previews can always use the checkpoint facts. */ }
+    const result = await askAboutMoment({question, moment, team});
     if (id === request.current) {
-      setAnswer(result);
+      setAnswer({topic:result.topic, approved:result.source === 'Reviewed AI explanation' ? result.text : undefined, source:result.source});
       setBusy(false);
     }
   }
@@ -61,18 +53,13 @@ function AskMoment({ moment, team }) {
   </details>;
 }
 
-import { perspectives, changesBetween, ball71, cutoff, winnerOfBangladeshChase } from './replay.mjs';
+import { perspectives, changesBetween, ball71 } from './replay.mjs';
 
 const choices = ['Cheer', 'Worry', 'A bit of both'];
 const responses = {
-  'first-four': ['Go on, cheer. With one eye on the clock.', 'Fair. There’s a catch.', 'That’s the strange part.'],
-  'second-four': ['You can let that one out.', 'You can relax about the timing.', 'This time, the four helps.'],
+  'first-four': ['Keep an eye on the clock.', 'The risk is the pace of the chase.', 'Both reactions make sense.'],
+  'second-four': ['This time, the four helps.', 'The deadline has passed.', 'Only the match result matters now.'],
 };
-const teams = [
-  { name: 'Bangladesh', open: 'M71 155 V129 Q71 110 90 104 L199 69 Q211 65 211 49 V11', closed: 'M71 155 V129 Q71 110 90 104 L144 87', x: 144 },
-  { name: 'Australia', open: 'M240 155 V7', closed: 'M240 155 V87', x: 240 },
-  { name: 'Afghanistan', open: 'M409 155 V129 Q409 110 390 104 L281 69 Q269 65 269 49 V11', closed: 'M409 155 V129 Q409 110 390 104 L336 87', x: 336 },
-];
 const sourceNames = {
   icc: 'ICC match report',
   balls: 'Ball-by-ball record',
@@ -81,47 +68,6 @@ const sourceNames = {
   standings: 'ICC standings',
   scenarios: 'Cricket Australia scenarios',
 };
-
-function routeReason(name, result, winner) {
-  if (result.open[name]) return '';
-  if (!winner) return 'Too late to qualify';
-  if (winner === 'Bangladesh') return 'Did not qualify';
-  return name === 'Bangladesh' ? 'Match lost' : 'Bangladesh lost';
-}
-
-function RouteMap({ result, winner, team }) {
-  return (
-    <figure className="illustration" aria-label="Three routes to the semifinal seat">
-      <div className="seat">
-        <img src="/seat.webp" alt="A folding green stadium seat stamped SEMIFINAL and 01" width="540" height="680" />
-      </div>
-      <svg className="routes" viewBox="0 0 480 158" preserveAspectRatio="none" aria-hidden="true">
-        {teams.map(({ name, open, closed, x }) => {
-          const active = result.open[name];
-          const ink = name.toLowerCase();
-          return (
-            <g className={ink} key={name}>
-              <path id={`path-${name}`} className={`route ${ink}${active ? '' : ' closed'}`} d={active ? open : closed} />
-              <circle id={`end-${name}`} cx={x} cy="87" r="5" visibility={active ? 'hidden' : 'visible'} />
-            </g>
-          );
-        })}
-      </svg>
-      <div className="endpoints" aria-hidden="true">
-        {teams.map(({ name }) => <span key={name}>{routeReason(name, result, winner)}</span>)}
-      </div>
-      <figcaption className="teams">
-        {teams.map(({ name }) => (
-          <div className={name.toLowerCase()} key={name}>
-            <strong>{name}</strong>
-            <span>{name === team ? (result.qualifier === team ? 'Your team · Qualified' : 'Your team') : name === result.qualifier ? 'Qualified' : winner ? 'Finished' : 'Playing'}</span>
-            <span className="sr-only">{routeReason(name, result, winner) || (!winner ? 'Route open' : '')}</span>
-          </div>
-        ))}
-      </figcaption>
-    </figure>
-  );
-}
 
 function Maths({ moment, result }) {
   return (
@@ -161,8 +107,7 @@ function storyAt(frame, index) {
   return {...match, event: 'Chase in progress', title: 'Bangladesh chase the target.', source: ['balls']};
 }
 
-function Replay({ hidden, team, setTeam, intelligence, pulseOpen, setPulseOpen }) {
-  const [position, setPosition] = useState(storyPositions[0]);
+function Replay({ hidden, team, setTeam, intelligence, masthead, position, setPosition }) {
   const [playing, setPlaying] = useState(false);
   const [intervalMs, setIntervalMs] = useState(1000);
   const [selections, setSelections] = useState({});
@@ -186,9 +131,6 @@ function Replay({ hidden, team, setTeam, intelligence, pulseOpen, setPulseOpen }
   const active = intelligence.enabled && intelligence.active?.team === team && intelligence.active.matchId === currentMatchId
     ? intelligence.active : null;
   const copy = approved || (team === 'Australia' && current.frameId ? fallback(current, result) : stakes);
-  const scheduledCopy = active?.trigger === 'time' && active.kind !== 'result'
-    ? `${active.kind === 'fixture' ? active.headline : active.why} ${active.watch}` : null;
-  const historyNow = intelligence.historyAt(frame, team);
 
   useLayoutEffect(() => {
     if (pendingFocus.current === heading) {
@@ -253,38 +195,13 @@ function Replay({ hidden, team, setTeam, intelligence, pulseOpen, setPulseOpen }
 
   if (hidden) return null;
 
-  // ID-tracked unread count for the Pulse indicator
-  if (!Replay._seenIds) Replay._seenIds = new WeakMap();
-  if (!Replay._seenIds.has(intelligence)) Replay._seenIds.set(intelligence, new Set());
-  const seenSet = Replay._seenIds.get(intelligence);
-  if (pulseOpen) historyNow.forEach(item => seenSet.add(item.id));
-  const pulseUnread = historyNow.filter(item => !seenSet.has(item.id)).length;
-
   return (
     <main className={`programme${index > 0 ? ' in-progress' : ''}`}>
-      <header className="masthead">
-        <span>Men's T20 World Cup <b>2024</b></span>
-        <PulseIndicator
-          active={active}
-          enabled={intelligence.enabled}
-          unreadCount={pulseUnread}
-          open={pulseOpen}
-          onToggle={() => setPulseOpen(o => !o)}
-        />
-        <span className="edition">Historical replay</span>
-      </header>
-      <PulsePanel
-        open={pulseOpen}
-        onClose={() => setPulseOpen(false)}
-        active={active}
-        history={historyNow}
-        updatesEnabled={intelligence.enabled}
-        onUpdatesChange={v => { intelligence.setEnabled(v); }}
-      />
+      {masthead}
       <div className="spread">
         <section className="cover" aria-labelledby="cover-title">
           <h1 id="cover-title">One seat left</h1>
-          <p className="deck">Three teams, one semifinal seat.<br />{team === 'Australia' ? 'Your team is watching.' : 'Your team is playing.'}</p>
+          <p className="deck">Resolving ambiguity in sport<br />through contextual inference.</p>
           <RouteMap team={team} result={result} winner={current.winner} />
         </section>
         <section className="replay" aria-label="Match replay">
@@ -319,8 +236,8 @@ function Replay({ hidden, team, setTeam, intelligence, pulseOpen, setPulseOpen }
             {revealed && (
               <div ref={explanation} tabIndex={-1} className={current.choice ? 'response' : 'explanation'}>
                 {current.choice && <strong>{team === 'Australia' ? responses[current.id][selection] : 'Following ' + team}</strong>}
-                <p>{preMatch ? scheduledCopy || 'Three teams are in contention for the remaining semifinal place.'
-                  : scheduledCopy || (turningPoint && team !== 'Australia' ? fanGuide(current, team)['What does the score mean?'] : copy)}</p>
+                <p>{preMatch ? 'Australia have played their last group match. Afghanistan and Bangladesh will decide who goes through.'
+                  : turningPoint && team !== 'Australia' ? fanGuide(current, team)['What does the score mean?'] : copy}</p>
               </div>
             )}
           </div>
@@ -336,7 +253,7 @@ function Replay({ hidden, team, setTeam, intelligence, pulseOpen, setPulseOpen }
           <nav className="match-links" aria-label="Explore this match">
             <a href="#endings">What if Bangladesh wins either way? <span aria-hidden="true">↗</span></a>
             {turningPoint && <a href="#ball-71">Rewind one ball <span aria-hidden="true">↶</span></a>}
-            <a href="#solution">The Solution <span aria-hidden="true">↗</span></a>
+            <a href="#architecture">How it works <span aria-hidden="true">↗</span></a>
           </nav>
           <ProactiveReplayControls playing={playing} intervalMs={intervalMs} onTogglePlayback={togglePlayback}
             onIntervalChange={setIntervalMs} canPlay={position < frames.length - 1} />
@@ -344,37 +261,20 @@ function Replay({ hidden, team, setTeam, intelligence, pulseOpen, setPulseOpen }
           {!preMatch && revealed && <details><summary>Behind the explanation</summary>
             <p><strong>Match rules.</strong> {changes.join(' · ') || (index ? 'Qualification routes remain open as before.' : 'Opening checkpoint.')} {stakes}</p>
             <p><strong>Context.</strong> Following {team} at {current.runs}/{current.wickets} after {current.balls} legal balls. Target {current.target}.</p>
-            <p><strong>Replay wording.</strong> {approved ? 'Model-written copy approved in the offline evaluation.' : 'Computed from the match facts.'} Typed questions select from the available checkpoint evidence.</p>
-            <p><strong>Pulse decisions.</strong> View observed delivery, suppression and inference decisions under Pulse diagnostics on The Solution page.</p>
+            <p><strong>How we know.</strong> {approved ? 'We checked this explanation against the match record.' : 'The qualification rules determine which finishes are still possible.'} Answers use only the facts available at this point in the replay.</p>
           </details>}
           {!preMatch && revealed && <Maths key={current.id} moment={current} result={result} />}
         </section>
+        {index === 0 && <aside className="cover-note" aria-label="Why this match matters">
+          <p><strong>Rain can change a target. An injury can change who bats next.</strong> What does that mean for your team?</p>
+          <p>When rain shortens Bangladesh’s chase against Afghanistan, even Australia’s semifinal hopes hang on how quickly Bangladesh can win.</p>
+          <p><strong>Pulse</strong> checks the revised target against the qualification rules. If your team’s path changes, you get an alert explaining what to watch for next.</p>
+        </aside>}
       </div>
+      <NextSection route="#replay" />
       <footer><span>Arnos Vale, St Vincent</span><span>24–25 June 2024</span></footer>
     </main>
   );
-}
-
-function Endings() {
-  const [score, setScore] = useState(116);
-  const lastBall = cutoff(116, 120, score);
-  return <>
-    <div className="study-heading">
-      <h1>Two endings</h1>
-      <p className="deck">What if Bangladesh wins either way?</p>
-    </div>
-    <p>Imagine two finishes from the first four, before the rain. Bangladesh score the same total in both. Only the last ball changes.</p>
-    <fieldset><legend>Choose Bangladesh’s winning score</legend>
-      <div className="choices">{[116,119,121].map(n => <button key={n} aria-pressed={score === n} onClick={() => setScore(n)}>{n} runs</button>)}</div>
-    </fieldset>
-    <div className="endings" aria-live="polite">{[lastBall,lastBall + 1].map((balls,i) =>
-      <section key={i}><p className="event">{i ? 'One ball later' : 'Fast finish'}</p>
-        <p>{score} runs in <strong>{balls} balls</strong></p>
-        <h2>{winnerOfBangladeshChase(score,balls,116,120)}</h2><p>takes the semifinal seat</p>
-      </section>)}</div>
-    <p>Both endings give Bangladesh the match. Taking one more ball gives Australia the semifinal seat.</p>
-    <a className="study-back" href="#replay">Back to the replay</a>
-  </>;
 }
 
 function BallReview({balls, team, active}) {
@@ -406,10 +306,69 @@ function BallReview({balls, team, active}) {
   </>;
 }
 
+class PageBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidUpdate(previous) { if (previous.route !== this.props.route && this.state.failed) this.setState({ failed: false }); }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <div className="study-heading"><h1>Something went wrong</h1>
+      <p className="deck">This section could not be shown. <a href="#replay">Return to the replay</a>.</p></div>;
+  }
+}
+
+function Overview({masthead, team}) {
+  return <main className="programme overview">
+    {masthead}
+    <div className="spread">
+      <section className="cover">
+        <h1>One seat left</h1>
+        <p className="deck">Resolving ambiguity in sport<br />through contextual inference.</p>
+        <a className="primary overview-cta" href="#live">Explore the Live App <span aria-hidden="true">→</span></a>
+        <RouteMap team={team} result={state(moments[0])} />
+      </section>
+      <section className="replay overview-copy">
+        <p className="event">Three teams · One semifinal place</p>
+        <h2>Bangladesh hit a four. Should Australia cheer?</h2>
+        <p>Australia have finished playing. They need Bangladesh to beat Afghanistan. But if Bangladesh win too quickly, they take Australia’s place in the semifinal.</p>
+        <h3>What the score leaves out</h3>
+        <p>Rain can shorten a chase. An injury can bring a batter in early. The question for a fan is always the same. <strong>What does that change for my team?</strong></p>
+        <h3>How Pulse answers</h3>
+        <p>Follow a team. Pulse checks the score, the revised target and the qualification rules after each delivery. When the outcome you need changes, it tells you why and what to watch next.</p>
+        <nav className="match-links" aria-label="Explore the story">
+          <a href="#replay">Play the five key moments ↗</a>
+          <a href="#journey">User journey ↗</a>
+        </nav>
+      </section>
+    </div>
+    <footer><span>Arnos Vale, St Vincent</span><span>24–25 June 2024</span></footer>
+  </main>;
+}
+
+function Masthead({ pulse, home, route, contentsOpen, onContents, onCloseContents }) {
+  return (
+    <>
+      <header className="masthead">
+        <span>Men's T20 World Cup <b>2024</b></span>
+        {pulse}
+        <EditionSlot route={route} open={contentsOpen} onToggle={onContents} onClose={onCloseContents} />
+      </header>
+      <SectionStrip route={route} />
+    </>
+  );
+}
+
+const studyRoutes = ['#ball-71', '#ball-72', '#endings', '#solution', '#journey', '#qualification', '#intelligence', '#lab', '#architecture'];
+
 function App() {
   const [team, setTeam] = useState('Australia');
   const [route, setRoute] = useState(window.location.hash);
-  const [pulseOpen, setPulseOpen] = useState(false);
+  const [panel, setPanel] = useState(null);
+  const [pulseQuestion, setPulseQuestion] = useState('');
+  const [pulseAnswer, setPulseAnswer] = useState(null);
+  const [pulseDemo, setPulseDemo] = useState(true);
+  const pulseOpen = panel === 'pulse';
+  const [position, setPosition] = useState(storyPositions[0]);
   const page = useRef(null);
   const previousRoute = useRef(null);
   const intelligence = useProactive();
@@ -419,54 +378,100 @@ function App() {
     return () => window.removeEventListener('hashchange', navigate);
   }, []);
   const reviewingBall = route === '#ball-71' || route === '#ball-72';
-  const exploring = reviewingBall || route === '#endings' || route === '#solution';
+  const exploring = studyRoutes.includes(route);
+  const overview = !route || route === '#overview';
+  const live = route === '#live';
   useLayoutEffect(() => {
     if (previousRoute.current !== route) {
       intelligence.leave();
-      setPulseOpen(false);
+      setPanel(null);
       if (previousRoute.current === '#ball-71' && route === '#ball-72') intelligence.visit(frameFor('ball-72'), team);
       previousRoute.current = route;
     }
-    if (!route) return;
-    const title = exploring ? page.current?.querySelector('h1') : document.querySelector('#moment h2');
+    window.scrollTo(0,0);
+    if (!route || (route === '#replay' && !document.activeElement.closest('main'))) return;
+    const title = exploring ? page.current?.querySelector('h1') : document.querySelector(overview || live ? 'main h1' : '#moment h2');
     title?.setAttribute('tabindex','-1');
     title?.focus({preventScroll:true});
-    window.scrollTo(0,0);
   },[route, exploring]);
+  const replayFrame = frames[position];
+  const replayIndex = storyPositions.findLastIndex(value => value <= position);
+  const replayCurrent = storyAt(replayFrame, replayIndex);
+  const replayMatchId = replayFrame.stream.match?.id ?? 'before-play';
+  const replayActive = intelligence.enabled && intelligence.active?.team === team && intelligence.active.matchId === replayMatchId
+    ? intelligence.active : null;
+  const replayHistory = intelligence.historyAt(replayFrame, team);
+  const furthest = useRef(-1);
+  furthest.current = Math.max(furthest.current, replayIndex);
+  const reached = new Set(moments.slice(0, furthest.current + 1).map(moment => moment.id));
+  if (furthest.current >= 2) reached.add('ball-71');
   const studyActive = route === '#ball-72' && intelligence.active?.team === team && intelligence.active.matchId === 'ball-72'
     ? intelligence.active : null;
-  // Study page needs its own open state for the PulsePanel
-  const studyLastFrame = frames[frames.length - 1]; // all history visible on study pages
-  const studyHistory = intelligence.historyAt(studyLastFrame, team);
+  const studyFrame = route === '#ball-71' ? frameFor('ball-71') : frames[frames.length - 1];
+  const studyHistory = intelligence.historyAt(studyFrame, team);
   const studyPulseActive = intelligence.enabled && intelligence.active?.team === team
     ? intelligence.active : null;
+  const studyMoment = route === '#ball-71' ? ball71
+    : route === '#ball-72' ? moments[2]
+    : route === '#endings' ? moments[0]
+    : replayCurrent;
+  const visibleHistory = exploring ? studyHistory : replayHistory;
+  const seenIds = useRef(new Set());
+  if (intelligence.history.length === 0) seenIds.current.clear();
+  if (pulseOpen) visibleHistory.forEach(item => seenIds.current.add(item.id));
+  const pulseUnread = visibleHistory.filter(item => !seenIds.current.has(item.id)).length;
+  const closePulse = useCallback(() => setPanel(p => p === 'pulse' ? null : p), []);
+  const closeContents = useCallback(() => setPanel(p => p === 'contents' ? null : p), []);
+  const pulse = <Pulse
+    open={pulseOpen}
+    onToggle={() => setPanel(p => p === 'pulse' ? null : 'pulse')}
+    onClose={closePulse}
+    active={exploring ? studyPulseActive : replayActive}
+    history={visibleHistory}
+    unreadCount={pulseUnread}
+    updatesEnabled={intelligence.enabled}
+    onUpdatesChange={intelligence.setEnabled}
+    moment={exploring ? studyMoment : replayCurrent}
+    team={team}
+    question={pulseQuestion}
+    setQuestion={setPulseQuestion}
+    answer={pulseAnswer}
+    setAnswer={setPulseAnswer}
+    demoEnabled={pulseDemo}
+    onDemoChange={setPulseDemo}
+  />;
+  const masthead = home => <Masthead pulse={overview ? null : pulse} home={home} route={route || '#overview'} contentsOpen={panel === 'contents'}
+    onContents={() => setPanel(p => p === 'contents' ? null : 'contents')} onCloseContents={closeContents} />;
   return <><PulseStatus announcement={intelligence.announcement} />
-    <Replay team={team} setTeam={name => { intelligence.leave(); setTeam(name); }} hidden={exploring} intelligence={intelligence} pulseOpen={pulseOpen} setPulseOpen={setPulseOpen} />{exploring &&
+    <Replay
+      team={team}
+      setTeam={name => { intelligence.leave(); setPulseAnswer(null); setTeam(name); }}
+      hidden={exploring || overview || live}
+      intelligence={intelligence}
+      masthead={masthead(false)}
+      position={position}
+      setPosition={setPosition}
+    />
+    {overview && <Overview masthead={masthead(true)} team={team} />}
+    {live && <LiveApp team={team} onTeam={name => {setTeam(name); setPulseAnswer(null);}}/>}
+    {exploring &&
     <main className="programme study" ref={page}>
-      <header className="masthead">
-        <a href="#replay">← One Seat Left</a>
-        <PulseIndicator
-          active={studyPulseActive}
-          enabled={intelligence.enabled}
-          unreadCount={0}
-          open={pulseOpen}
-          onToggle={() => setPulseOpen(o => !o)}
-        />
-        <span className="edition">Historical replay</span>
-      </header>
-      <PulsePanel
-        open={pulseOpen}
-        onClose={() => setPulseOpen(false)}
-        active={studyPulseActive}
-        history={studyHistory}
-        updatesEnabled={intelligence.enabled}
-        onUpdatesChange={v => { intelligence.setEnabled(v); }}
-      />
+      {masthead(true)}
       <div className={reviewingBall ? 'study-content ball-study' : 'study-content'}>
-        {route === '#solution' ? <Solution metrics={intelligence.metrics} decisions={intelligence.decisions} /> : route === '#endings'
-          ? <Endings /> : <BallReview team={team} balls={route === '#ball-71' ? 71 : 72} active={studyActive} />}
+        <PageBoundary route={route}>
+        {route === '#solution' || route === '#architecture' ? <Solution metrics={intelligence.metrics} decisions={intelligence.decisions} />
+          : route === '#endings' ? <Endings />
+          : route === '#journey' ? <UserJourneyPage />
+          : route === '#qualification' ? <QualificationPage team={team} reached={reached} />
+          : route === '#intelligence' ? <FanViewsPage team={team} reached={reached} />
+          : route === '#lab' ? <ScenarioLab />
+          : <BallReview team={team} balls={route === '#ball-71' ? 71 : 72} active={studyActive} />}
+        </PageBoundary>
       </div>
-    </main>}</>;
+      <NextSection route={route} />
+      <footer><span>Arnos Vale, St Vincent</span><span>24–25 June 2024</span></footer>
+    </main>}
+  </>;
 }
 
 createRoot(document.getElementById('root')).render(<App />);

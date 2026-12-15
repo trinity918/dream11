@@ -1,0 +1,497 @@
+Your project addresses something deeper than explaining cricket rules or displaying scores. It addresses the gap between what happened in a sporting event and why it matters to a particular fan.
+
+For example, a conventional scorecard tells you:
+- Bangladesh scored four runs.
+- Bangladesh need 30 runs to win.
+- Afghanistan have a certain probability of winning.
+But an Australian fan has a completely different question: How does this affect Australia's qualification chances?
+
+The fan's objective is different from the objective of either team currently playing. That makes this a genuinely interesting product and engineering problem.
+2. Why would Dream11 care about this in 2026?
+I found something particularly relevant in Dream11's official announcement dated 27 August 2026.
+
+Dream11 has completed its transition away from pure fantasy sports towards a global sports engagement platform offering:
+- Live streaming, scores and commentary.
+- Sports content and statistics.
+- Community and social experiences.
+- AI-powered personalisation based on favourite teams, players, leagues and sports.
+Dream11 explicitly states that it is becoming an AI-first, highly personalised sports engagement platform. Dream Sports
+
+
+This makes your assignment significantly more relevant to its current business direction.
+The underlying business problem
+Imagine three people watching the exact same match on Dream11.
+Australian fan
+
+Wants Bangladesh to win, but not too quickly.
+Bangladesh fan
+
+Wants Bangladesh to win quickly enough to qualify.
+Afghanistan fan
+
+Wants Afghanistan to defend their total.
+Traditional scorecard shown to all threeBAN +4 runs
+Same information, three different implications.
+Traditional sports platforms personalise which content you see. Your solution could personalise what that content means to you.
+
+That is an important distinction.
+
+Dream11 has also previously discussed using AI for contextual, personalised and timely fan engagement. Dream Sports
+
+3. Is there evidence that fans actually face this problem?
+Yes, from the exact match you selected.
+
+During the 2024 World Cup, Cricket Australia's official website published a dedicated article explaining the different scenarios under which Australia could qualify.
+
+The calculations were surprisingly complicated:
+- Bangladesh reaching 116 within 12.1 overs could eliminate Australia.
+- Bangladesh finishing on 119 could extend that deadline to 12.3 overs.
+- Bangladesh finishing on 121 could extend it to 12.4 overs.
+- Rain could change the qualification equation altogether. 
+  Cricket Australia+1
+Even experienced cricket fans could struggle to calculate these scenarios in real time.
+
+Furthermore, a 2024 IBM study found demand for personalised sports content and real-time AI-powered updates.
+Among surveyed fans consuming additional sports contentWatch highlight videos
+
+64%
+Consume post-match analysis
+
+48%
+Prioritise summarised content
+
+33%
+Prioritise personalised content
+
+26%
+Source: IBM Fan Engagement Study, June 2024. IBM Newsroom
+However, there is no public evidence I found that Dream11 has specifically identified qualification confusion as an internal business problem. The alignment with its broader product strategy is strong, but the specific business need remains a hypothesis.
+4. A clever solution: Fan-centric contextual intelligence
+Instead of building another cricket chatbot, I would build a personalised sports interpretation engine.
+
+The fundamental question it answers is:
+
+"Given what just happened, what does it mean for me as a fan?"
+What the product could look like
+One Seat Left
+Interactive concept · Historical replay
+Who are you supporting?AUSBANAFG
+Afghanistan vs Bangladesh+4
+Boundary for Bangladesh
+Same match event
+Early chaseAfter qualification cutoff
+What this means for AustraliaMixed implications
+Bangladesh are closer to winning, but a sufficiently fast chase could eliminate Australia.
+What should you watch next?Bangladesh's scoring speed and the qualification cutoff.
+Try switching between the three teams and the two match stages. Notice how the underlying event remains identical, but its interpretation changes.
+5. How would I technically approach this?
+I would separate mathematical reasoning from language generation.
+Live sports data feed
+Runs, wickets, balls, standings, revised targets
+Match state engine
+Maintains the current state of the match
+Qualification rules engine
+NRR, tournament rules, possible outcomes
+Fan preferences
+Favourite team
+State comparison
+Before vs after event
+Contextual impact engine
+Determines why an event matters to a fan
+LLM / Template layer
+Converts verified facts into natural language
+Personalised fan experience
+Explanations, commentary and interactive scenarios
+Why not just feed everything to an LLM?
+Because qualification scenarios are mathematical problems, not language problems.
+
+An LLM could hallucinate a qualification deadline, miscalculate net run rate or ignore a rain-adjusted target.
+
+Instead:
+Component	Responsibility
+Deterministic engine	Calculate what is mathematically possible
+Impact engine	Determine the implications for each team
+LLM	Explain those implications naturally
+Cache	Reuse explanations across fans with identical interests
+Let the algorithm determine the truth and the LLM communicate it.
+6. The cleverest optimisation: Semantic state changes
+You don't need to call an LLM after every ball.
+
+Consider the following illustrative sequence:
+Qualification state from Australia's perspectiveEvent 1Bangladesh score 4
+
+Conditional
+Reuse logic
+Event 2Bangladesh score 1
+
+Conditional
+Reuse logic
+Event 3Bangladesh score 0
+
+Conditional
+Reuse logic
+Event 4Qualification cutoff becomes unreachable
+
+Bangladesh win is sufficient
+Generate
+Event 5Bangladesh score 4
+
+Bangladesh win is sufficient
+Reuse logic
+The score changes frequently, but the underlying qualification conditions change less frequently.
+
+You could generate explanations only when there is a meaningful semantic state transition, while using deterministic templates to update numerical information between transitions.
+
+This is an event-driven architecture that could reduce:
+- LLM inference costs.
+- Response latency.
+- Repetitive commentary.
+- Hallucination risk.
+You could also cache explanations at the team level rather than the individual user level. A million Australian fans do not need a million independent LLM calls to explain the same event.
+7. How would Dream11 measure whether this works?
+A technically impressive feature isn't necessarily a successful product. Dream11 would need to measure its impact.
+Metric	What it measures
+Fan comprehension	Whether users correctly understand match implications
+Session duration	Whether contextual explanations sustain interest
+Feature adoption	Whether fans use personalised commentary
+Return rate	Whether users return for subsequent matches
+Factual accuracy	Whether explanations agree with official tournament rules
+Cost per session	Whether the feature scales economically
+An A/B test could compare a traditional scorecard against a scorecard with personalised contextual intelligence.
+8. How I would position your assignment in an interview
+Most sports platforms personalise content discovery, but the interpretation of sporting events remains largely generic. I wanted to explore whether the same live event could be interpreted differently based on a fan's allegiance and the broader tournament context. I used the Afghanistan–Bangladesh 2024 World Cup match as a proof of concept, where an identical scoring event had different implications for Australia's qualification depending on when it occurred.
+
+That positioning is considerably stronger than saying you built an interactive cricket replay.
+
+The replay is merely the demonstration. Context-aware sports intelligence is the actual product opportunity.
+
+Your existing project demonstrates this through one historical match. The scalable architecture above is my proposed extension, not something I have verified exists in your codebase.
+
+No wait explain in a detailed and simple manner from start to finish 
+Like start with problem with detailed explaination
+1. Understanding the problem from scratch
+Forget AI, LLMs, software architecture and even your assignment for a moment. First, understand why someone would need this product in the first place.
+What does a sports platform traditionally do?
+Imagine you're an Australian cricket fan. Australia is not playing today, but Afghanistan is playing Bangladesh.
+
+You open Dream11 to follow the match.
+
+A conventional sports platform gives you something like this:
+Illustrative live scorecardAfghanistan
+115/5
+Bangladesh
+64/3
+Bangladesh need 52 more runs to win.Latest ball: FOUR!
+
+Bangladesh add four runs to their total.
+Now, as an Australian fan, you have several questions.
+- Why should I care about this match?
+- Who should I support?
+- Does Bangladesh scoring a boundary help Australia?
+- Can Australia still qualify?
+- What exactly needs to happen for Australia to qualify?
+The scorecard doesn't directly answer these questions.
+
+It provides information, but leaves the interpretation to the user.
+
+That is the fundamental problem.
+2. Why is interpretation so complicated?
+Normally, watching sports is straightforward. If you support Australia and Australia scores a boundary, you're happy.
+
+But tournaments introduce dependencies between teams.
+
+In the 2024 T20 World Cup, Australia, Afghanistan and Bangladesh were competing for the remaining semifinal spot.
+
+Australia had already completed its group matches. Its future depended on a match in which it wasn't even participating.
+Afghanistan
+vs
+Bangladesh
+Australia
+Qualification depends on the match above
+There were three possible outcomes.
+Match outcome	Team qualifying
+Afghanistan wins	Afghanistan
+Bangladesh wins sufficiently quickly	Bangladesh
+Bangladesh wins, but not sufficiently quickly	Australia
+Notice something unusual.
+
+Australia doesn't simply want Bangladesh to win. Australia wants Bangladesh to win under specific conditions.
+
+An Australian fan is essentially supporting Bangladesh's victory while simultaneously hoping Bangladesh doesn't perform too well.
+Why does the speed of winning matter?
+Because of something called Net Run Rate (NRR).
+
+Imagine two teams chasing a target of 100 runs.
+	Team A	Team B
+Runs scored	100	100
+Overs taken	10	20
+Runs per over	10	5
+Both teams scored the same number of runs, but Team A scored much faster.
+
+Net run rate measures a team's scoring rate relative to its opponents' scoring rate across relevant matches.
+\[
+NRR=\frac{\text{Runs scored}}{\text{Overs faced}}
+-\frac{\text{Runs conceded}}{\text{Overs bowled}}
+\]
+When teams are tied on points, NRR can determine which team qualifies.
+
+This is why Bangladesh winning quickly could eliminate Australia, whereas Bangladesh winning slowly could help Australia qualify.
+
+The actual calculation also involves tournament-specific rules, all-out innings and rain-adjusted matches, making it more complicated than the basic formula.
+3. Where exactly does your assignment come into the picture?
+Consider two moments from the same match.
+Moment 1 — Early in the chase+4
+Bangladesh scores a boundary
+Good for Australia
+Bangladesh moves closer to defeating Afghanistan.
+Potentially bad for Australia
+Bangladesh could win quickly enough to qualify themselves.
+Conclusion: Mixed implications.
+Moment 2 — After Bangladesh's qualification window closes+4
+Bangladesh scores a boundary
+Good for Australia
+Bangladesh moves closer to defeating Afghanistan.
+No longer a qualification threat
+Bangladesh cannot finish quickly enough to overtake Australia.
+Conclusion: Clearly beneficial for Australia.
+The event is exactly the same in both cases.
+
+The score increases by four runs.
+
+But the meaning of the event changes because the surrounding circumstances have changed.
+
+This gives us three fundamental concepts:
+Concept	Meaning
+Event	What just happened
+Context	The circumstances under which it happened
+Implication	What it means for a particular user
+Traditional scorecards primarily communicate the first. Your assignment explores communicating all three.
+4. Why would Dream11 consider this a business problem?
+Imagine you are someone who casually follows cricket.
+
+You support India, but you don't understand NRR, DLS, qualification permutations or tournament mathematics.
+
+You open a sports application, look at a scorecard and cannot understand why a particular match is important.
+
+You might close the application, search Google, open Reddit, check Twitter or watch an expert's analysis elsewhere.
+
+From Dream11's perspective, that represents a potential loss of engagement.
+
+The platform has delivered the data, but the user has gone elsewhere to understand it.
+Traditional user journey
+User opens Dream11
+User checks the score
+User doesn't understand its significance
+User leaves to find an explanation
+Dream11 could instead provide that explanation directly inside its platform.
+
+This potentially improves user retention, engagement, accessibility for casual fans and interest in matches where their favourite team isn't participating.
+
+That last point is particularly interesting.
+
+An Australian fan who would otherwise only watch Australia's matches now has a reason to follow Afghanistan versus Bangladesh.
+
+You are making more sporting events personally relevant to each user.
+
+However, this is a plausible business opportunity, not proof that Dream11 is currently losing users because of this specific problem. That would require internal user research and analytics.
+5. Is this problem limited to cricket?
+Not at all. Cricket is simply your proof of concept.
+
+Consider a Premier League football fan supporting Arsenal.
+
+Manchester City is playing Liverpool. Neither team is Arsenal, but the result could affect Arsenal's position in the league.
+
+A goal scored by Liverpool might be excellent news for Arsenal, even though Arsenal isn't playing.
+
+The same problem exists in Formula 1, where a driver's finishing position affects another driver's championship chances, and in other sports involving league standings, playoffs and qualification scenarios.
+
+The generalised problem is:
+
+How can a sports platform translate live sporting events into personalised implications based on what an individual fan cares about?
+
+That is a much larger problem than explaining NRR.
+6. How should we approach solving it?
+Assume we haven't written any code yet.
+
+Before introducing AI, we need to identify the information required to answer a fan's question.
+
+Suppose the question is:
+
+Is Bangladesh scoring a four good for Australia?
+
+We need four things.
+Fan context
+Which team does the user support? Australia.
+Match context
+Current runs, wickets, remaining balls and target.
+Tournament context
+Points table, NRR and qualification rules.
+Event context
+Bangladesh just scored four runs.
+Combining these four pieces of information allows us to determine what the boundary means for Australia.
+
+But there is another important question: how do we reliably calculate that meaning?
+7. Why not simply use an LLM?
+The easiest approach would be to send the current scorecard to an LLM and ask it to explain the situation.
+
+But this creates problems.
+
+The LLM might miscalculate NRR, hallucinate qualification scenarios, misunderstand revised targets or provide contradictory explanations between consecutive balls.
+
+Imagine Dream11 incorrectly telling a million Australian fans that Australia has qualified.
+
+That would be a serious credibility issue.
+
+So we should separate the problem into two parts:
+- Reasoning: Determining what is mathematically and factually true.
+- Communication: Explaining that truth in simple, human language.
+The first should primarily be handled by deterministic algorithms. The second can be handled by an LLM.
+8. The proposed technical solution
+Live cricket data
+Score, wickets, balls, target, standings
+Match State Engine
+What is happening right now?
+Qualification Engine
+What outcomes are still possible?
+Fan Profile
+Supports Australia
+Latest Event
+Bangladesh +4
+Impact Engine
+What does this event mean for Australia?
+LLM Explanation Layer
+Translate verified facts into simple language
+Personalised Fan Experience
+Component 1: Match State Engine
+This maintains the current state of the match.
+
+Every time a ball is bowled, the state is updated.
+
+For example:
+{
+  "batting_team": "Bangladesh",
+  "runs": 64,
+  "wickets": 3,
+  "target": 116,
+  "latest_event": "FOUR"
+}
+Think of this as the system's source of truth about the ongoing match.
+Component 2: Qualification Engine
+This is the mathematical brain of the system.
+
+It calculates which teams can still qualify and under what conditions.
+
+For example, its output could look like this:
+{
+  "afghanistan": "Qualifies if AFG wins",
+  "bangladesh": "Qualification impossible",
+  "australia": "Qualifies if BAN wins"
+}
+No LLM is required here. We use tournament rules, mathematical calculations and algorithms.
+Component 3: Impact Engine
+This is arguably the most interesting component.
+
+It compares the situation before and after an event.
+
+For example:
+Condition	Before event	After event
+Bangladesh can win	Yes	Yes
+Bangladesh can qualify	Yes	No
+Australia qualifies with any BAN win	No	Yes
+The engine detects that something significant has changed.
+
+It then combines this change with the user's favourite team.
+Component 4: LLM Explanation Layer
+The LLM receives verified information rather than being asked to figure out everything itself.
+
+For example:
+{
+  "supported_team": "Australia",
+  "event": "Bangladesh scored four",
+  "bangladesh_can_qualify": false,
+  "australia_requires": "Bangladesh victory"
+}
+The LLM translates this into:
+That's good news for Australia! Bangladesh are closer to winning, and they can no longer overtake Australia in the standings.
+
+The LLM acts as a commentator, not a mathematician.
+9. How can we make this solution clever and scalable?
+Suppose Dream11 has one million users watching a cricket match.
+
+Calling an LLM for every user after every ball would be unnecessarily expensive.
+
+A complete T20 match has approximately 240 legal deliveries, assuming both innings use their full allocation.
+Hypothetical inference workload240,000,000
+LLM calls if one million users each receive a separately generated explanation after every legal delivery.
+720
+Calls if explanations are generated once per delivery for each of three fan allegiances and shared across users.
+These are illustrative calculations, not actual Dream11 traffic figures.
+
+We can optimise even further.
+Semantic state change detection
+Not every ball changes the fundamental qualification situation.
+
+Imagine this sequence:
+Event 1Bangladesh scores 1 run
+Qualification conditions unchanged
+Reuse
+Event 2Bangladesh scores 4 runs
+Qualification conditions unchanged
+Reuse
+Event 3Bangladesh loses a wicket
+Qualification conditions unchanged
+Reuse
+Event 4Bangladesh's qualification window closes
+Qualification conditions fundamentally change
+Generate
+Event 5Bangladesh scores another 4
+Qualification conditions unchanged
+Reuse
+We can continuously update the mathematical state after every ball but only generate new strategic explanations when something meaningful changes.
+
+Numerical updates can be handled using templates, while changes in qualification scenarios can trigger LLM generation.
+
+This approach is called event-driven generation with semantic state change detection.
+
+It reduces unnecessary inference, latency and repetitive commentary.
+10. What would the final product look like?
+One Seat Left
+Interactive product concept
+I'm supportingAustraliaBangladeshAfghanistan
+Match timelineEarly chaseAfter cutoff
+Latest match eventFOUR!
+Bangladesh scores four runs.
+What does this mean for Australia?
+Good news
+Bangladesh are closer to winning and can no longer overtake Australia. Any Bangladesh victory sends Australia through.
+What should you watch next?Whether Bangladesh wins
+Switch between the teams and match moments above.
+
+You will notice that we don't need to change the sporting event itself. We only change how it is interpreted.
+
+That is the core product innovation.
+11. What is the bigger opportunity for Dream11?
+There are essentially three levels of sports personalisation.
+Level	Example
+Content personalisation	Show me Australia's matches.
+Information personalisation	Notify me when Australia wins.
+Contextual personalisation	Explain how any match affects Australia.
+Your assignment explores the third level.
+
+It could eventually extend to player milestones, championship scenarios, league standings, rivalries and personalised live commentary.
+
+Instead of requiring fans to constantly ask questions, the system could proactively surface important developments whenever they become relevant to the fan.
+12. What have you actually built?
+Based on the description of your assignment, you've built a historical proof of concept demonstrating this problem through two carefully selected moments from the 2024 T20 World Cup.
+
+The historical replay is not necessarily the final product. It is a way to demonstrate that the underlying idea works and is understandable to a user.
+
+The generalised live architecture, semantic state detection and team-level caching discussed above are proposed extensions. I haven't inspected your repository to verify which of these are already implemented.
+
+The most important distinction to understand before your interview is:
+
+You are not solving a cricket scoring problem. You are solving a contextual information problem using cricket as the domain.
+
+The score tells the fan what happened.
+
+Your product tells the fan why they should care.

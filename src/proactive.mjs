@@ -45,9 +45,35 @@ function copyFor(frame, candidate) {
   }
 }
 
+// Why the update happened, from this frame's own evidence only (never later balls).
+function reasonFor(frame, {kind}) {
+  const match = frame.stream.match;
+  const previous = frame.previous?.match;
+  if (kind === 'briefing') return 'This is the last group match. Its result decides the final semifinal place.';
+  if (kind === 'fixture') return 'The ICC confirmed the semifinal line-up after the result.';
+  if (!match) return '';
+  const rules = state(match);
+  switch (kind) {
+    case 'result':
+      return match.winner === 'Bangladesh' ? `Bangladesh reached the target of ${match.target} after ${overs(match.balls)} overs.`
+        : `Bangladesh finished on ${match.runs}/${match.wickets}, short of the target of ${match.target}.`;
+    case 'qualification':
+      return rules.bangladeshOpen
+        ? `Bangladesh can again finish above Australia on net run rate if they win by ball ${rules.boundaryCutoff}.`
+        : `Bangladesh needed to win by ball ${rules.boundaryCutoff} to finish above Australia on net run rate. That ball has gone.`;
+    case 'revision':
+      return previous ? `Rain cut the chase from ${previous.quota / 6} overs to ${match.quota / 6}, so the target moved from ${previous.target} to ${match.target}.` : '';
+    case 'strategy':
+      return `Bangladesh needed to reach the target by ball ${rules.ordinaryCutoff} to go through. Now only a bigger winning hit can still do it.`;
+    default:
+      return 'A scheduled check-in. Nothing in the qualification picture has changed.';
+  }
+}
+
 export function buildInsight(frame, candidate) {
   const [headline, why, watch] = copyFor(frame, candidate);
-  return {...candidate, headline, why, watch, label: scheduleName[candidate.kind], text: [headline, why, watch].join(' ')};
+  return {...candidate, headline, why, watch, reason: reasonFor(frame, candidate), label: scheduleName[candidate.kind],
+    text: [headline, why, watch].join(' ')};
 }
 
 export function buildModelContext(frameId, team) {

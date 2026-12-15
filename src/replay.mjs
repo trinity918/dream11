@@ -31,7 +31,17 @@ const australia = nrr(100 + 127 + 181, 68 + 120 + 120, 72 + 148 + 205, 68 + 120 
 const bangladesh = {scored:72 + 146, conceded:100 + 196, balls:68 + 120};
 const afghanistan = {scored:134 + 148, conceded:181 + 127, balls:240};
 
-export function winnerOfBangladeshChase(runs, balls, target, quota) {
+// Group 1 records before Afghanistan v Bangladesh (India had already qualified on 6 points).
+export const standingsBefore = [
+  {team:'Australia', points:2, scored:408, faced:308, conceded:425, bowled:308, nrr:australia},
+  {team:'Afghanistan', points:2, scored:afghanistan.scored, faced:afghanistan.balls, conceded:afghanistan.conceded,
+    bowled:afghanistan.balls, nrr:nrr(afghanistan.scored, afghanistan.balls, afghanistan.conceded, afghanistan.balls)},
+  {team:'Bangladesh', points:0, scored:bangladesh.scored, faced:bangladesh.balls, conceded:bangladesh.conceded,
+    bowled:bangladesh.balls, nrr:nrr(bangladesh.scored, bangladesh.balls, bangladesh.conceded, bangladesh.balls)}
+];
+
+// Three-way net run rate order if Bangladesh win with `runs` after `balls` legal balls.
+export function tiebreak(runs, balls, target, quota) {
   const firstInningsCredit = target - 1;
   const ban = nrr(bangladesh.scored + runs, bangladesh.balls + balls,
     bangladesh.conceded + firstInningsCredit, bangladesh.balls + quota);
@@ -42,7 +52,11 @@ export function winnerOfBangladeshChase(runs, balls, target, quota) {
   // The relevant exact two-way tie with Australia favours Afghanistan over
   // Australia, and Australia over Bangladesh. No exact ties occur in this replay.
   order.sort((a,b) => b.rate - a.rate || b.headToHead - a.headToHead);
-  return order[0].team;
+  return order;
+}
+
+export function winnerOfBangladeshChase(runs, balls, target, quota) {
+  return tiebreak(runs, balls, target, quota)[0].team;
 }
 
 export function cutoff(target, quota, score = target) {
@@ -66,7 +80,7 @@ export function state(moment) {
       Afghanistan:matchOpen || qualifier === 'Afghanistan'},
     matchOpen, bangladeshOpen, qualifier, ordinaryCutoff, boundaryCutoff,
     runsNeeded:target-runs, ballsLeft:quota-balls,
-    australiaCondition:bangladeshOpen ? 'Bangladesh must win, but slowly enough that Australia stays ahead on the group tiebreaker.' : 'Now any Bangladesh win sends you through.'
+    australiaCondition:bangladeshOpen ? 'Bangladesh must win, but slowly enough that Australia stays ahead on net run rate.' : 'Now any Bangladesh win sends you through.'
   };
 }
 

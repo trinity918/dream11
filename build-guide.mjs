@@ -3,7 +3,7 @@ import { moments } from './src/replay.mjs';
 import { fanGuide } from './src/fan-guide.mjs';
 
 const key = process.env.OPENAI_API_KEY;
-const model = 'gpt-6-luna';
+const model = process.env.GUIDE_OPENAI_MODEL || 'gpt-6-luna';
 async function ask(instructions, evidence) {
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',

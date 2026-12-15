@@ -5,3 +5,9 @@ replay.test.mjs
 serve.mjs
 evaluate.mjs
 evaluator-results.json
+backend/
+*.test.mjs
+navigation-browser-check.mjs
+proactive-browser-check.mjs
+HANDOVER.md
+openai-check.mjs

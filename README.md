@@ -1,14 +1,102 @@
-﻿# One Seat Left
+# One Seat Left
 
-A one-minute React historical replay of Afghanistan v Bangladesh at the 2024 Men’s T20 World Cup. Vite builds the replay as a static site.
+A contextual sports-intelligence programme built around one historical match: Afghanistan v Bangladesh, Men’s T20 World Cup 2024, with one semifinal seat left for Australia, Afghanistan or Bangladesh.
 
-Use Node.js 22.12+ or 24 LTS. Run `npm ci`, `npm run build`, then `npm start` and open http://127.0.0.1:4173. Run `npm run dev` for the development server.
+**Multiple interfaces. One intelligence engine. One source of sporting truth.**
 
-Run `npm test` for the qualification checks. With Chrome installed and the production preview running, run `npm run test:browser` for the five-step replay at 320, 390, and 1440 pixels. The check covers keyboard focus, Back and Restart, reduced motion, and the turning-point viewport. It saves screenshots to `qa/`.
+| Section | Route | What it does |
+| --- | --- | --- |
+| 01 Replay | `#replay` | The original five-moment replay, chair illustration, route map, timed replay and Pulse notifications. |
+| 02 User Journey | `#journey` | Follow Australia through the rain revision and ball 72, then compare Pulse alerts for all three teams. |
+| 03 Qualification | `#qualification` (legacy `#ball-71`, `#ball-72`) | Can Bangladesh win the match vs reach the semifinal, last qualifying ball for every winning total, net run rate in plain words. |
+| 04 Fan Views | `#intelligence` | Identical facts, three fan interpretations, and what Pulse would tell each fan. |
+| 05 Scenario Lab | `#lab` (legacy `#endings`) | Hypothetical finishes evaluated by the same rules, isolated from the replay. |
+| 06 How It Works | `#architecture` (legacy `#solution`) | The pipeline, frontend session metrics, the optional FastAPI service and a labelled cost estimate. |
 
-## Vercel
+## Architecture
 
-The connected GitHub project uses the Vite preset, repository root, `npm ci`, `npm run build`, and the `dist` output directory. These settings are in `vercel.json`. A push to the configured production branch triggers deployment. To verify the public deployment, set `REPLAY_URL` to its URL and run `npm run test:browser`. The replay runs without an API key. Live question selection uses OPENAI_API_KEY on Vercel; local preview uses match facts.
+```
+React pages ─┐                         ┌─ src/intelligence.mjs  match state · qualification · fan impact · transitions · counterfactuals
+api/chat.mjs ┼─► one engine (ES modules)┤  src/replay.mjs        state · cutoff · tiebreak (unrounded NRR)
+api/insights ┤                         ├─ src/notification-policy.mjs  semantic changes · relevance · cooldown · schedules
+FastAPI ─────┘ (via warm Node worker)  └─ server/explain.mjs, server/insight-harness.mjs  cache · coalescing · OpenAI · validation · fallback
+```
+
+The model never decides sporting truth. It only chooses among verified facts (a question label, or an evidence ID and order from a strict JSON schema); the app renders the words and falls back to deterministic copy whenever the model is unavailable, slow or invalid.
+
+## Run locally
+
+Use Node.js 22.12+ or 24 LTS. `npm ci`, `npm run build`, then `npm start` and open http://127.0.0.1:4173 (`npm run dev` for the dev server).
+
+## Deploy (production: Vercel only)
+
+Production is the React build plus the serverless functions in `api/` on Vercel (`vercel.json`: Vite preset, `npm ci`, `npm run build`, output `dist`). Nothing in production depends on the FastAPI service; `backend/` is excluded by `.vercelignore`.
+
+| Variable | Where | Required | Purpose |
+| --- | --- | --- | --- |
+| `OPENAI_API_KEY` | Vercel → Project → Environment Variables (server-side) | Only for live inference | The only external credential. Used by `api/chat.mjs`, `api/insights.mjs` and the build-time guide. Never bundled for the browser. |
+| `CHAT_OPENAI_MODEL`, `PROACTIVE_OPENAI_MODEL`, `GUIDE_OPENAI_MODEL` | Vercel (optional) | No | Override the OpenAI models (defaults `gpt-4o-mini`, `gpt-5.4-mini`, `gpt-6-luna`; confirm your key can use them with `npm run check:openai`). |
+| `INFERENCE_PROVIDER=none` | Vercel (optional) | No | Kill switch: deterministic answers only. |
+| `VITE_FASTAPI_URL` | Build env (optional) | No | Where the How It Works page looks for the optional FastAPI demo (default `http://127.0.0.1:8000`). |
+
+OpenAI is the only LLM provider. Without a key every page works with deterministic, verified copy. The labelled `mock` mode cannot be enabled on Vercel: only the FastAPI demo and the tests opt into it.
+
+## Optional: standalone FastAPI demonstration service
+
+```
+pip install -r backend/requirements.txt
+cp backend/.env.example backend/.env      # optional; INFERENCE_PROVIDER=mock demos caching at no cost
+npm run api                               # = cd backend && python -m uvicorn app:app --port 8000
+```
+
+Swagger UI: http://127.0.0.1:8000/docs. FastAPI is a thin typed layer: `backend/engine.py` keeps one warm Node worker (`backend/js_bridge.mjs`) and talks NDJSON over stdin/stdout with request ids, per-call timeouts, concurrent requests, automatic restart after a crash and clean shutdown. The worker imports the same engine as the React app, so the rules exist once.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Service and worker availability |
+| GET | `/matches` | Match and addressable checkpoints |
+| GET | `/state/{checkpoint}` | Recorded match state |
+| GET | `/qualification/{checkpoint}` | Win-the-match vs qualify, cutoffs, outcomes, NRR comparison |
+| GET | `/impact/{checkpoint}?team=AUS` | Shared facts plus one cohort’s interpretation |
+| GET | `/transition/{from_cp}/{to_cp}` | Semantic changes and per-cohort notification decisions |
+| POST | `/explain` | Grounded answer (with `question`) or proactive update explanation (without) |
+| POST | `/counterfactual` | Hypothetical finish, validated, isolated from the record |
+| GET | `/metrics` | Actual counters for this process since start |
+
+### Swagger walkthrough
+
+Start the service with `INFERENCE_PROVIDER=mock` (or a real `OPENAI_API_KEY`), open `/docs`, then:
+
+1. `GET /state/ball-71` → 82/7 after 71 legal balls, target 114 in 114.
+2. `GET /qualification/ball-71` → `bangladesh.canWinMatch: true`, `canQualify: true`, `needsExtrasOnly: true` (only 119 without another legal ball).
+3. `GET /qualification/ball-72` → `canWinMatch: true`, `canQualify: false`.
+4. `GET /transition/ball-71/ball-72` → `route-closed:Bangladesh`, `preferred-outcome:Australia`; notifications: Australia and Bangladesh yes, Afghanistan no.
+5. `GET /impact/ball-72?team=AUS`, `team=BAN`, `team=AFG` → identical `facts`, different `interpretation`.
+6. `POST /explain` `{"checkpoint":"ball-72","team":"BAN","question":"Can we still qualify?"}` → `provider`, `outcome: verified`, `cache: miss`.
+7. `POST /counterfactual` `{"from":"first-four","runs":116,"balls":73}` → Bangladesh; change `balls` to 74 → Australia. `{"runs":130,"balls":73}` → 422 with a field message.
+8. Repeat step 6 (or reword only case/punctuation) → `cache: hit`. A different question or team → `miss`.
+9. `GET /metrics` → endpoint counts, cache hits, coalesced requests, fallbacks; `llmAttempts` counts real OpenAI calls only.
+10. Run the tests below.
+
+## Verify OpenAI
+
+`OPENAI_API_KEY=sk-... npm run check:openai` (or put the key in `backend/.env`) runs the real `/api/chat` and `/api/insights` code paths against OpenAI with at most four small requests, and reports provider, outcome, cache and latency without printing the key. A `provider-http-404` reason means the model id is not available to that key.
+
+## Pulse demo colours
+
+While no real update is active, the Pulse heartbeat alternates red (match alert) and orange (scheduled update) every 5 seconds so viewers can see both states. Red shows the fan's latest real alert or a labelled example; orange shows the real pre-match briefing or latest scheduled update. The demo never creates unread counts, announcements or history, never opens Pulse, and yields to real updates. Turn it off in the Pulse popover ("Demo colours"). `data-pulse-state` always reports the real state; `data-pulse-display` the colour shown.
+
+## Tests
+
+| Command | Covers |
+| --- | --- |
+| `npm test` | Rules, stream, notification policy, engine, explainer (cache keys, coalescing, fallbacks, provider modes) with mocked providers. |
+| `npm run test:browser` | Original replay and layout: 16 viewports, all routes, keyboard order, reduced motion. |
+| `npm run test:proactive:browser` | Pulse: delivery, suppression, popover geometry and dismissal, stale-response rejection. |
+| `npm run test:nav:browser` | Navigation, routes, back/forward, compact menu, lab isolation, spoiler guard. |
+| `npm run test:api` | FastAPI contracts, JavaScript parity, worker concurrency/timeout/restart/shutdown. |
+
+Browser checks expect the preview on :4173 (`REPLAY_URL` overrides). Set `PLAYWRIGHT_BUNDLED=1` to use Playwright’s Chromium instead of system Chrome. No test makes a paid API call; real OpenAI behaviour is exercised only when you supply a key (`QA_ALLOW_LIVE_INFERENCE=1`).
 
 ## Match record
 
@@ -39,13 +127,13 @@ To repeat the process using an OpenAI-compatible API, set `EVALUATOR_BASE_URL` a
 
 ## Demo acceptance cases
 
-At 82/7, moving from legal ball 71 to 72 closes Bangladesh’s qualification route while the match stays open. Switching among the three fans changes the explanation and preserves the checkpoint. Before the result, every question resolves to evidence available at that checkpoint. Unknown questions can be declined. The Solution page presents the cost comparison as an adjustable scenario. Replay navigation and keyboard focus must survive the round trip.
+At 82/7, moving from legal ball 71 to 72 closes Bangladesh’s qualification route while the match stays open. Switching among the three fans changes the explanation and preserves the checkpoint. Before the result, every question resolves to evidence available at that checkpoint. Unknown questions can be declined. The How It Works page presents the cost comparison as an adjustable scenario. Replay navigation and keyboard focus must survive the round trip.
 
 ## Pulse demo
 
 1. **Event only.** In the regular replay, make the opening call and choose **Next moment** twice. At 82/7, the Pulse mark appears automatically with the new stakes for Australia. Choose **Rewind one ball**, then **Play the next ball** to inspect the underlying change. Use **Restart**, choose Bangladesh or Afghanistan under **Following**, and repeat. Bangladesh gets its own explanation. Afghanistan’s objective is unchanged at this ball.
 2. **Clock only.** On a fresh replay, open **Timed replay**, set the time between events, and choose **Play timed replay**. A pre-match briefing appears before the chase. Make the opening prediction when the replay reaches 77/5. A scheduled summary appears while the scoreboard and qualification state are fixed, before the next delivery. Playback pauses at ball 72. Resume it to see the result and, for Afghanistan fans, the sourced semifinal reminder. The result and the scheduled result check share one update.
-3. **Quiet cases.** The single on ball 71 updates the score without a Pulse. The replay injects a duplicate of the ball-72 event and a timed summary during the cooldown after rain. They appear as suppressed decisions under **The Solution → Pulse diagnostics**. **Match updates** contains the selected fan’s reached updates. Its checkbox turns new updates and announcements off or on for the current page.
+3. **Quiet cases.** The single on ball 71 updates the score without a Pulse. The replay injects a duplicate of the ball-72 event and a timed summary during the cooldown after rain. They appear as suppressed decisions under **How It Works → Pulse diagnostics**. The Pulse popover (the heartbeat in the masthead) holds the selected fan’s reached updates; its checkbox turns new updates and announcements off or on. Pulse never opens itself.
 
 The JSON fixture covers the recorded chase from legal ball 58 to 107, including two legal leg-byes. It uses a score seed before ball 58, a separate rain revision after ball 70, and an official result. The simulator supplies relative clock offsets and a duplicate transport envelope. Those are synthetic. The ICC’s confirmed South Africa–Afghanistan schedule becomes available only after the result, with the time until that confirmation compressed for the replay. [Chase deliveries](https://www.cricketworld.com/cricket/afghanistan-vs-bangladesh/match/commentary/72878) · [ICC semifinal confirmation](https://www.icc-cricket.com/news/semi-final-schedule-confirmed-for-t20-world-cup)
 

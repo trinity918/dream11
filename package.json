@@ -6,10 +6,14 @@
     "dev": "vite",
     "build": "vite build && node build-guide.mjs",
     "start": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
-    "test": "node --test replay.test.mjs proactive.test.mjs",
+    "test": "node --test replay.test.mjs proactive.test.mjs intelligence.test.mjs",
     "test:browser": "node browser-check.mjs",
     "test:proactive:browser": "node proactive-browser-check.mjs",
-    "evaluate": "node evaluate.mjs"
+    "evaluate": "node evaluate.mjs",
+    "test:nav:browser": "node navigation-browser-check.mjs",
+    "test:api": "python -m pytest backend -q",
+    "api": "cd backend && python -m uvicorn app:app --host 127.0.0.1 --port 8000",
+    "check:openai": "node openai-check.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
