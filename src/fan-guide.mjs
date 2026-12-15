@@ -3,8 +3,11 @@ import { state } from './replay.mjs';
 export function fanGuide(moment, team = 'Australia') {
   const match = state(moment);
   let stakes;
-  if (moment.winner) stakes = moment.winner + ' won and took the semifinal seat. ' +
-    (team === moment.winner ? 'Your team qualified.' : team + ' are out.');
+  if (moment.winner) {
+    const result = moment.winner === match.qualifier ? `${moment.winner} won and took the semifinal seat.`
+      : `${moment.winner} won. ${match.qualifier} took the semifinal seat.`;
+    stakes = result + ' ' + (team === match.qualifier ? 'Your team qualified.' : team + ' are out.');
+  }
   else if (team === 'Bangladesh') stakes = match.bangladeshOpen
     ? 'Your team needs a fast win to take the semifinal seat. Every ball matters.'
     : 'Your team can still win this match. Its semifinal route has closed.';
@@ -19,7 +22,7 @@ export function fanGuide(moment, team = 'Australia') {
           '. A full winning six can extend the limit to ball ' + match.boundaryCutoff + '.'
         : 'The last possible qualifying finish was ball ' + match.boundaryCutoff + '. Bangladesh can still win the match.',
     'What does the score mean?': moment.winner
-      ? 'Bangladesh lost all ten wickets and finished on 105. The rain-adjusted target was 114.'
+      ? `Bangladesh ${moment.wickets === 10 ? 'lost all ten wickets and ' : ''}finished on ${moment.runs}. The ${moment.quota < 120 ? 'rain-adjusted ' : ''}target was ${moment.target}.`
       : `Bangladesh have scored ${moment.runs} runs and lost ${moment.wickets} of their ten wickets. They need ${match.runsNeeded} more runs with ${match.ballsLeft} legal balls left.`,
   };
 }

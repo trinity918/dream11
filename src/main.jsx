@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { fallback, moments, overs, sources, state } from './replay.mjs';
 import explanations from './explanations.json';
@@ -6,7 +6,7 @@ import './style.css';
 import { Solution } from './Solution.jsx';
 import { fanGuide, localTopic, questionLimit } from './fan-guide.mjs';
 import { frameFor, frames } from './event-stream.mjs';
-import { ProactiveReplayControls, PulseKicker, PulseStatus } from './ProactiveReplay.jsx';
+import { ProactiveReplayControls, PulseIndicator, PulsePanel, PulseKicker, PulseStatus } from './ProactiveReplay.jsx';
 import { useProactive } from './use-proactive.mjs';
 
 let guideRequest;
@@ -161,7 +161,7 @@ function storyAt(frame, index) {
   return {...match, event: 'Chase in progress', title: 'Bangladesh chase the target.', source: ['balls']};
 }
 
-function Replay({ hidden, team, setTeam, intelligence }) {
+function Replay({ hidden, team, setTeam, intelligence, pulseOpen, setPulseOpen }) {
   const [position, setPosition] = useState(storyPositions[0]);
   const [playing, setPlaying] = useState(false);
   const [intervalMs, setIntervalMs] = useState(1000);
@@ -188,6 +188,7 @@ function Replay({ hidden, team, setTeam, intelligence }) {
   const copy = approved || (team === 'Australia' && current.frameId ? fallback(current, result) : stakes);
   const scheduledCopy = active?.trigger === 'time' && active.kind !== 'result'
     ? `${active.kind === 'fixture' ? active.headline : active.why} ${active.watch}` : null;
+  const historyNow = intelligence.historyAt(frame, team);
 
   useLayoutEffect(() => {
     if (pendingFocus.current === heading) {
@@ -251,12 +252,35 @@ function Replay({ hidden, team, setTeam, intelligence }) {
   }
 
   if (hidden) return null;
+
+  // ID-tracked unread count for the Pulse indicator
+  if (!Replay._seenIds) Replay._seenIds = new WeakMap();
+  if (!Replay._seenIds.has(intelligence)) Replay._seenIds.set(intelligence, new Set());
+  const seenSet = Replay._seenIds.get(intelligence);
+  if (pulseOpen) historyNow.forEach(item => seenSet.add(item.id));
+  const pulseUnread = historyNow.filter(item => !seenSet.has(item.id)).length;
+
   return (
     <main className={`programme${index > 0 ? ' in-progress' : ''}`}>
       <header className="masthead">
-        <span>Men’s T20 World Cup <b>2024</b></span>
+        <span>Men's T20 World Cup <b>2024</b></span>
+        <PulseIndicator
+          active={active}
+          enabled={intelligence.enabled}
+          unreadCount={pulseUnread}
+          open={pulseOpen}
+          onToggle={() => setPulseOpen(o => !o)}
+        />
         <span className="edition">Historical replay</span>
       </header>
+      <PulsePanel
+        open={pulseOpen}
+        onClose={() => setPulseOpen(false)}
+        active={active}
+        history={historyNow}
+        updatesEnabled={intelligence.enabled}
+        onUpdatesChange={v => { intelligence.setEnabled(v); }}
+      />
       <div className="spread">
         <section className="cover" aria-labelledby="cover-title">
           <h1 id="cover-title">One seat left</h1>
@@ -315,8 +339,7 @@ function Replay({ hidden, team, setTeam, intelligence }) {
             <a href="#solution">The Solution <span aria-hidden="true">↗</span></a>
           </nav>
           <ProactiveReplayControls playing={playing} intervalMs={intervalMs} onTogglePlayback={togglePlayback}
-            onIntervalChange={setIntervalMs} canPlay={position < frames.length - 1} updatesEnabled={intelligence.enabled}
-            onUpdatesChange={intelligence.setEnabled} history={intelligence.historyAt(frame, team)} />
+            onIntervalChange={setIntervalMs} canPlay={position < frames.length - 1} />
           {!preMatch && <AskMoment key={team + current.id} moment={current} team={team} />}
           {!preMatch && revealed && <details><summary>Behind the explanation</summary>
             <p><strong>Match rules.</strong> {changes.join(' · ') || (index ? 'Qualification routes remain open as before.' : 'Opening checkpoint.')} {stakes}</p>
@@ -386,6 +409,7 @@ function BallReview({balls, team, active}) {
 function App() {
   const [team, setTeam] = useState('Australia');
   const [route, setRoute] = useState(window.location.hash);
+  const [pulseOpen, setPulseOpen] = useState(false);
   const page = useRef(null);
   const previousRoute = useRef(null);
   const intelligence = useProactive();
@@ -399,6 +423,7 @@ function App() {
   useLayoutEffect(() => {
     if (previousRoute.current !== route) {
       intelligence.leave();
+      setPulseOpen(false);
       if (previousRoute.current === '#ball-71' && route === '#ball-72') intelligence.visit(frameFor('ball-72'), team);
       previousRoute.current = route;
     }
@@ -410,10 +435,33 @@ function App() {
   },[route, exploring]);
   const studyActive = route === '#ball-72' && intelligence.active?.team === team && intelligence.active.matchId === 'ball-72'
     ? intelligence.active : null;
+  // Study page needs its own open state for the PulsePanel
+  const studyLastFrame = frames[frames.length - 1]; // all history visible on study pages
+  const studyHistory = intelligence.historyAt(studyLastFrame, team);
+  const studyPulseActive = intelligence.enabled && intelligence.active?.team === team
+    ? intelligence.active : null;
   return <><PulseStatus announcement={intelligence.announcement} />
-    <Replay team={team} setTeam={name => { intelligence.leave(); setTeam(name); }} hidden={exploring} intelligence={intelligence} />{exploring &&
+    <Replay team={team} setTeam={name => { intelligence.leave(); setTeam(name); }} hidden={exploring} intelligence={intelligence} pulseOpen={pulseOpen} setPulseOpen={setPulseOpen} />{exploring &&
     <main className="programme study" ref={page}>
-      <header className="masthead"><a href="#replay">← One Seat Left</a><span className="edition">Historical replay</span></header>
+      <header className="masthead">
+        <a href="#replay">← One Seat Left</a>
+        <PulseIndicator
+          active={studyPulseActive}
+          enabled={intelligence.enabled}
+          unreadCount={0}
+          open={pulseOpen}
+          onToggle={() => setPulseOpen(o => !o)}
+        />
+        <span className="edition">Historical replay</span>
+      </header>
+      <PulsePanel
+        open={pulseOpen}
+        onClose={() => setPulseOpen(false)}
+        active={studyPulseActive}
+        history={studyHistory}
+        updatesEnabled={intelligence.enabled}
+        onUpdatesChange={v => { intelligence.setEnabled(v); }}
+      />
       <div className={reviewingBall ? 'study-content ball-study' : 'study-content'}>
         {route === '#solution' ? <Solution metrics={intelligence.metrics} decisions={intelligence.decisions} /> : route === '#endings'
           ? <Endings /> : <BallReview team={team} balls={route === '#ball-71' ? 71 : 72} active={studyActive} />}

@@ -6,8 +6,9 @@
     "dev": "vite",
     "build": "vite build && node build-guide.mjs",
     "start": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
-    "test": "node --test replay.test.mjs",
+    "test": "node --test replay.test.mjs proactive.test.mjs",
     "test:browser": "node browser-check.mjs",
+    "test:proactive:browser": "node proactive-browser-check.mjs",
     "evaluate": "node evaluate.mjs"
   },
   "dependencies": {

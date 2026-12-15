@@ -34,6 +34,10 @@ try {
     assert.equal(new Set(strokes.map(stroke => stroke.pattern)).size,3);
     assert.equal(await page.locator('#next').isVisible(),false);
     await page.keyboard.press('Tab');
+    // Tab past the Pulse indicator in the masthead to reach the first choice button
+    if (await page.locator(':focus').evaluate(el => el.classList.contains('pulse-indicator'))) {
+      await page.keyboard.press('Tab');
+    }
     assert.equal(await page.locator(':focus').innerText(),'Cheer');
     await page.keyboard.press('Enter');
     assert.equal(await page.locator('#next').isVisible(),true);

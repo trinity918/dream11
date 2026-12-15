@@ -1,0 +1,35 @@
+{
+  "id": "t20wc-2024-afg-ban",
+  "version": 1,
+  "seed": {"runs": 73, "wickets": 5, "balls": 57, "target": 116, "quota": 120},
+  "deliveries": [
+    4, 0, 0, 1, 1, 0, 1, "w", "w", 1,
+    0, 0, 0, 1, 0, 1, 2, 1, 1, 1,
+    0, 2, 0, 0, 1, 0, 0, 1, "w", 0,
+    0, "1lb", 1, 0, 4, 0, 0, 0, 0, "1lb",
+    1, 1, 1, 0, 0, 1, 1, 1, "w", "w"
+  ],
+  "revision": {"afterBall": 70, "target": 114, "quota": 114},
+  "result": {"winner": "Afghanistan", "margin": 8},
+  "fixture": {
+    "id": "t20wc-2024-semi-final-1",
+    "teams": ["Afghanistan", "South Africa"],
+    "startsAt": "2024-06-26T20:30:00-04:00",
+    "when": "26 June at 8:30 pm local time",
+    "venue": "Brian Lara Cricket Academy, Trinidad and Tobago",
+    "source": "https://www.icc-cricket.com/news/semi-final-schedule-confirmed-for-t20-world-cup"
+  },
+  "simulation": {
+    "secondsPerEvent": 12,
+    "events": [
+      {"id": "pre-match", "after": "start", "kind": "clock", "advance": 0},
+      {"id": "early-clock", "after": "ball-58", "kind": "clock", "advance": 24},
+      {"id": "chase-clock", "after": "ball-58", "kind": "clock", "advance": 180},
+      {"id": "cooldown-clock", "after": "ball-70", "kind": "clock", "advance": 24},
+      {"id": "duplicate-turn", "after": "ball-72", "kind": "redelivery", "eventId": "ball-72"},
+      {"id": "result-clock", "after": "result", "kind": "clock", "advance": 60},
+      {"id": "fixture-confirmed", "after": "result", "kind": "fixture", "advance": 180},
+      {"id": "fixture-clock", "after": "result", "kind": "clock", "advance": 60}
+    ]
+  }
+}

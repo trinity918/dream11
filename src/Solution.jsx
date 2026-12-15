@@ -5,7 +5,32 @@ const fields = [
   ['Active fan groups', 3], ['USD per generation', 0.001]
 ];
 
-export function Solution() {
+function PulseDiagnostics({metrics, decisions}) {
+  return <details className="solution-section">
+    <summary>Pulse diagnostics</summary>
+    <p>Observed in this page since it opened. Replay restarts clear update history. Counts here continue across those runs.</p>
+    <p data-pulse-metrics>
+      Delivered {metrics.deliveries} ({metrics.event} event, {metrics.time} scheduled). Suppressed {metrics.suppressed}.<br />
+      Endpoint requests {metrics.requests}. OpenAI attempts {metrics.attempts}, completions {metrics.completions}, verified replies {metrics.enriched}.<br />
+      Cache hits {metrics.cacheHits}, joined requests {metrics.joined}, fallbacks {metrics.fallbacks}, stale replies {metrics.stale}.
+    </p>
+    <p>The server cache and shared requests are local to one running instance. A verified reply can arrive after its match view has changed.</p>
+    {decisions.length ? <ol aria-label="Recent Pulse decisions">
+      {decisions.map((row, index) => <li key={index}>
+        <p>{row.frame} · {row.team} · {row.reason} · {row.route}
+          {row.at !== undefined && ` · ${row.at}s simulated`}
+          {row.type && ` · ${row.type}`}
+          {row.changes?.length > 0 && ` · ${row.changes.join(', ')}`}
+          {row.cache && ` · cache ${row.cache}`}
+          {row.latencyMs !== undefined && ` · ${row.latencyMs} ms inference`}
+          {row.stale && ' · reply discarded after navigation'}
+        </p>
+      </li>)}
+    </ol> : <p>No decisions recorded yet.</p>}
+  </details>;
+}
+
+export function Solution({metrics, decisions}) {
   const [values, setValues] = useState(fields.map(([,initial]) => String(initial)));
   const [viewers, updates, changes, groups, price] = values.map(Number);
   const valid = values.every((v,i) => v.trim() && Number.isFinite(+v) && +v >= 0 &&
@@ -25,6 +50,7 @@ export function Solution() {
       <p>The explanation pipeline gives the model a bounded context: one checkpoint, the selected team and evidence available at that point. Switching teams changes the cheering advice. The underlying standings calculation stays shared.</p>
       <p>For the replay, an offline model drafts short explanations. A separate evaluation call checks accuracy, cheering advice, spoilers and clarity. Accepted drafts are bundled with the app. Other moments use rule-based copy.</p>
       <p>For typed questions, the server reconstructs the evidence from the checkpoint ID. The model selects a question label. The interface accepts only known labels and displays their evidence. Local matching handles unavailable services.</p>
+      <p>For Pulse, the in-app policy decides whether a change or simulated clock tick matters to the fan. The programme delivers verified match facts immediately. For a compound revision, OpenAI can select an extra checkpoint-specific fact to explain the effect. Verified detail appears in Match updates.</p>
     </section>
     <section className="solution-section"><h2>Test the alternative</h2>
       <p>Counterfactual reasoning changes one input and compares the outcomes. Before rain, try a winning score of 116. Ball 73 gives Bangladesh the seat. Ball 74 gives Australia the seat.</p>
@@ -44,6 +70,7 @@ export function Solution() {
           <p>{(calls * price).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:6})}</p>
         </section>)}</div> : <p>Enter valid counts. Changes must fit within updates and groups within viewers.</p>}</div>
     </section>
+    {metrics && <PulseDiagnostics metrics={metrics} decisions={decisions} />}
     <a className="study-back" href="#replay">Back to the replay</a>
   </>;
 }

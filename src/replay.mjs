@@ -7,17 +7,19 @@
   scenarios: 'https://www.cricket.com.au/news/4044423/what-australia-need-to-reach-semi-finals-after-loss-india-group-one-1-afghanistan-bangladesh-t20-world-cup-scenarios-permutations'
 };
 
+import {frameFor} from './event-stream.mjs';
+
 export const moments = [
-  {id:'first-four', runs:77, wickets:5, balls:58, target:116, quota:120, source:['balls','icc','scenarios'], choice:true,
+  {...frameFor('ball-58').stream.match, id:'first-four', frameId:'ball-58', source:['balls','icc','scenarios'], choice:true,
     event:'Mahmudullah hits four', title:'Who should I cheer for?'},
-  {id:'rain', runs:81, wickets:7, balls:70, target:114, quota:114, source:['balls','rain','rules'],
+  {...frameFor('rain').stream.match, frameId:'rain', source:['balls','rain','rules'],
     event:'Play resumes after rain', title:'Rain moves the target.'},
-  {id:'turn', runs:82, wickets:7, balls:72, target:114, quota:114, source:['balls','rain','rules','icc'],
+  {...frameFor('ball-72').stream.match, id:'turn', frameId:'ball-72', source:['balls','rain','rules','icc'],
     event:'No run on the 72nd ball', title:'Bangladesh can still win the match.'},
-  {id:'second-four', runs:98, wickets:8, balls:92, target:114, quota:114, source:['balls','icc'], choice:true,
+  {...frameFor('ball-92').stream.match, id:'second-four', frameId:'ball-92', source:['balls','icc'], choice:true,
     event:'Litton Das hits four', title:'Who should I cheer for now?'},
-  {id:'result', runs:105, wickets:10, balls:107, target:114, quota:114, source:['balls','icc','standings'],
-    event:'Final result', title:'Afghanistan take the seat.', winner:'Afghanistan'}
+  {...frameFor('result').stream.match, frameId:'result', source:['balls','icc','standings'],
+    event:'Final result', title:'Afghanistan take the seat.'}
 ];
 
 export const overs = balls => Math.floor(balls / 6) + '.' + (balls % 6);
@@ -58,10 +60,11 @@ export function state(moment) {
   // count when checking whether any winning finish remains possible.
   const matchOpen = !winner && wickets < 10 && runs < target && balls < quota;
   const bangladeshOpen = matchOpen && balls <= boundaryCutoff;
+  const qualifier = winner === 'Bangladesh' ? winnerOfBangladeshChase(runs, balls, target, quota) : winner;
   return {
-    open: {Bangladesh:bangladeshOpen, Australia:matchOpen || winner === 'Australia',
-      Afghanistan:matchOpen || winner === 'Afghanistan'},
-    matchOpen, bangladeshOpen, ordinaryCutoff, boundaryCutoff,
+    open: {Bangladesh:bangladeshOpen || qualifier === 'Bangladesh', Australia:matchOpen || qualifier === 'Australia',
+      Afghanistan:matchOpen || qualifier === 'Afghanistan'},
+    matchOpen, bangladeshOpen, qualifier, ordinaryCutoff, boundaryCutoff,
     runsNeeded:target-runs, ballsLeft:quota-balls,
     australiaCondition:bangladeshOpen ? 'Bangladesh must win, but slowly enough that Australia stays ahead on the group tiebreaker.' : 'Now any Bangladesh win sends you through.'
   };
@@ -77,7 +80,7 @@ export function fallback(moment, current = state(moment)) {
 
 
 export const perspectives = ['Australia', 'Bangladesh', 'Afghanistan'];
-export const ball71 = {...moments[2], id:'ball-71', balls:71, event:'Tanzim takes a single'};
+export const ball71 = {...moments[2], ...frameFor('ball-71').stream.match, frameId:'ball-71', event:'Tanzim takes a single'};
 
 export function changesBetween(previous, current) {
   if (!previous) return [];
