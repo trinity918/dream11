@@ -141,9 +141,157 @@ function QualificationRace({current:{rules, team, frame}}) {
   </section>;
 }
 
+function ForensicPanel({frame, team, setPlaying}) {
+  const [question, setQuestion] = useState('');
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const inputRef = React.useRef(null);
+
+  // Reset when frame or team changes
+  React.useEffect(() => { setResult(null); setError(null); }, [frame.id, team]);
+
+  const checkpoint = frame.stream.match?.id ?? null;
+  const hasMatch = !!checkpoint;
+
+  const SUGGESTIONS = hasMatch ? [
+    'What did expert commentators say about this moment?',
+    'Has any team recovered from this position to qualify?',
+    'How does this NRR situation compare historically?',
+    'What were the statistical chances of Australia qualifying from here?',
+    'What did Cricket Australia say after this match?',
+  ] : [
+    'What was the qualifying scenario for Australia in this Super Eight?',
+    'Who were the analysts predicting to qualify from Group 1?',
+  ];
+
+  async function submit(e, q) {
+    e?.preventDefault();
+    const text = (q ?? question).trim();
+    if (!text || busy) return;
+    setPlaying(false);
+    setBusy(true);
+    setError(null);
+    setResult(null);
+    try {
+      const res = await fetch('/api/research', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: text, checkpoint, team }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(data.error ?? 'Request failed.'); return; }
+      setResult(data);
+    } catch {
+      setError('Could not reach the research service. Check your connection.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="forensic-panel" aria-label="Research and forensic analysis">
+    <div className="forensic-header">
+      <div className="forensic-title-row">
+        <svg className="forensic-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2"/>
+          <path d="M20 20l-3-3" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
+          <path d="M11 8v3M11 14h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+        </svg>
+        <div>
+          <h2 className="forensic-title">Research</h2>
+          <p className="forensic-sub">Expert opinions, historical context and analysis — grounded in the current match moment</p>
+        </div>
+      </div>
+      <div className="forensic-context">
+        <span>Following <strong>{team}</strong></span>
+        {hasMatch && <span>Frame: <strong>{frame.id}</strong></span>}
+        {!hasMatch && <span className="forensic-context-warn">Seek to a match moment to ground research in live context</span>}
+      </div>
+    </div>
+
+    <form className="forensic-form" onSubmit={submit}>
+      <div className="forensic-input-row">
+        <input
+          ref={inputRef}
+          type="text"
+          className="forensic-input"
+          placeholder="Ask anything about this moment, the teams, the rules…"
+          maxLength={500}
+          value={question}
+          onChange={e => setQuestion(e.target.value)}
+          aria-label="Research question"
+          disabled={busy}
+        />
+        <button type="submit" className="forensic-submit" disabled={busy || !question.trim()}>
+          {busy ? <span className="forensic-spinner" aria-label="Searching…" /> : 'Research'}
+        </button>
+      </div>
+      <p className="forensic-hint">Uses web search + AI synthesis. Sources cited. Grounded in verified match facts.</p>
+    </form>
+
+    {!result && !busy && !error && (
+      <div className="forensic-suggestions">
+        <p className="forensic-suggestions-label">Try asking:</p>
+        <div className="forensic-suggestion-list">
+          {SUGGESTIONS.map((s, i) => (
+            <button key={i} type="button" className="forensic-suggestion"
+              onClick={() => { setQuestion(s); submit(null, s); }}>
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
+
+    {error && <div className="forensic-error" role="alert">{error}</div>}
+
+    {busy && (
+      <div className="forensic-loading" aria-live="polite">
+        <span className="forensic-spinner forensic-spinner--lg" aria-hidden="true"/>
+        <span>Searching expert sources and synthesising…</span>
+      </div>
+    )}
+
+    {result && (
+      <div className="forensic-result" aria-live="polite">
+        <div className="forensic-answer">
+          {result.answer.split('\n\n').map((para, i) => {
+            if (!para.trim()) return null;
+            // Render **bold** markdown inline
+            const parts = para.split(/(\*\*[^*]+\*\*)/g);
+            return <p key={i}>{parts.map((part, j) =>
+              part.startsWith('**') && part.endsWith('**')
+                ? <strong key={j}>{part.slice(2, -2)}</strong>
+                : part
+            )}</p>;
+          })}
+        </div>
+        {result.citations?.length > 0 && (
+          <div className="forensic-citations">
+            <p className="forensic-citations-label">Sources</p>
+            <ul>
+              {result.citations.map((c, i) => (
+                <li key={i}>
+                  <a href={c.url} target="_blank" rel="noreferrer noopener">{c.title || c.url}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className="forensic-meta">
+          <span>Model: {result.model}</span>
+          <span>Checkpoint: {result.checkpoint}</span>
+          <span>Following: {result.team}</span>
+        </div>
+      </div>
+    )}
+  </section>;
+}
+
 export function LiveApp({team, onTeam}) {
   const timeline = useMatchTimeline(team, onTeam);
   const [engine, setEngine] = useState(false);
+  const [research, setResearch] = useState(false);
   return <main className="live-app" data-frame={timeline.frame.id}>
     <h1 className="sr-only">Live app</h1>
     <header className="live-header"><div className="live-wrap">
@@ -160,22 +308,24 @@ export function LiveApp({team, onTeam}) {
     <div className="live-wrap live-body">
       <div className="live-toolbar">
         <div className="live-tabs" role="group" aria-label="Perspective">
-          <button type="button" aria-pressed={!engine} onClick={() => setEngine(false)}>Fan experience</button>
-          <button type="button" aria-pressed={engine} onClick={() => setEngine(true)}>Intelligence engine</button>
+          <button type="button" aria-pressed={!engine && !research} onClick={() => { setEngine(false); setResearch(false); }}>Fan experience</button>
+          <button type="button" aria-pressed={engine && !research} onClick={() => { setEngine(true); setResearch(false); }}>Intelligence engine</button>
+          <button type="button" aria-pressed={research} onClick={() => { setResearch(true); setEngine(false); }}>Research</button>
         </div>
         <details className="live-guide" onToggle={e => {if (e.currentTarget.open) timeline.setPlaying(false);}}>
           <summary>User journey</summary>
           <div>
             <p>Follow Australia. Bangladesh need to win, but a quick finish could knock Australia out.</p>
             <p>Drag to ball 71, then step forward. The score stays at 82/7. Watch Pulse explain why the next four would help Australia.</p>
-            <p>Switch teams to compare the same ball. Open Intelligence engine to trace the decision, or <a href="#journey">read the guided walkthrough</a>.</p>
+            <p>Switch teams to compare the same ball. Open Intelligence engine to trace the decision, or use Research to pull expert opinions from the internet.</p>
           </div>
         </details>
       </div>
       <Score {...timeline}/>
       <Player {...timeline}/>
       <PulsePanel {...timeline}/>
-      {engine ? <LiveArchitecture {...timeline}/> : <QualificationRace {...timeline}/>}
+      {research ? <ForensicPanel frame={timeline.frame} team={team} setPlaying={timeline.setPlaying} />
+        : engine ? <LiveArchitecture {...timeline}/> : <QualificationRace {...timeline}/>}
       <nav className="live-links" aria-label="Explore the match">
         <a href="#replay">Guided replay</a><a href="#qualification">Qualification</a>
         <a href="#intelligence">Fan views</a><a href="#lab">Scenario lab</a><a href="#architecture">How it works</a>
